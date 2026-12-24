@@ -465,7 +465,7 @@ The first two closures describe the atomic solution. The third propagates the ra
 \section{The matrix and the right-hand side}
 \label{sec:linearization}
 
-The elements of $\mat A$ are the derivatives of $\vect F^{\rm SE}$, $\vect F^{\rm PRD}$ and $\vect F^{\rm RT}$ with respect to $\popvec$, $\vect c$ and $\vect J$. Those of $\vect b$ are their derivatives with respect to $q_s$, with the opposite sign. The averages of the intensity and the material quantities are functions of $\popvec$, $\vect c$, $\vect J$ and $\vect q$, given by the other closures, so their derivatives enter through the chain rule. We write $x$ for any of $\popvec$, $\vect c$, $\vect J$ and $q_s$, and give the contribution of one PRD line. Lines in CRD follow with $c_{lu}=0$, and the contributions of all transitions are added.
+The elements of $\mat A$ are the derivatives of $\vect F^{\rm SE}$, $\vect F^{\rm PRD}$ and $\vect F^{\rm RT}$ with respect to $\popvec$, $\vect c$ and $\vect J$. Those of $\vect b$ are their derivatives with respect to $q_s$, with the opposite sign. The averages of the intensity and the material quantities are functions of $\popvec$, $\vect c$, $\vect J$ and $\vect q$, given by the other closures, so their derivatives enter through the chain rule. We write $x$ for any of $\popvec$, $\vect c$, $\vect J$ and $q_s$.
 
 \subsection{Intensity and its averages}
 \label{sec:transferresponse}
@@ -485,7 +485,7 @@ $$
 \Lambda_{\nu\raydir}\!\left[\frac{1}{\chi_\nu}\left(\frac{\partial\eta_\nu}{\partial x}-I_\nu\frac{\partial\chi_\nu}{\partial x}\right)\right].
 \numeq{eq:dIlambda}
 $$
-The derivatives of the coefficients follow from Eqs.~\eqref{eq:chi_c} and~\eqref{eq:backgroundemission},
+For a PRD line between the levels $l$ and $u$, and the background continuum, the derivatives of the coefficients follow from Eqs.~\eqref{eq:chi_c} and~\eqref{eq:backgroundemission},
 $$
 \begin{aligned}
 \frac{\partial\eta_\nu}{\partial n_l}&=0,
@@ -508,7 +508,7 @@ $$
 \end{aligned}
 \numeq{eq:fullcont}
 $$
-For $x=q_s$, the derivative of the lower boundary condition is also included.
+Lines in CRD follow with $c_{lu}=0$. If several lines overlap at the frequency $\nu$, their terms are added, as in Eq.~\eqref{eq:totalcoef}. For $x=q_s$, the derivative of the lower boundary condition is also included.
 
 The derivatives of the averages follow from Eq.~\eqref{eq:radiationprojection},
 $$
@@ -540,7 +540,7 @@ where the first term is the identity matrix $\mat 1$ for $x=\vect J$, and zero f
 \subsection{Statistical equilibrium}
 \label{sec:seresponse}
 
-The line contributes to the closure of its upper level (Eqs.~\ref{eq:se}, \ref{eq:Rdown} and~\ref{eq:cdef}) with
+Each line contributes to the closure of its upper level (Eqs.~\ref{eq:se}, \ref{eq:Rdown} and~\ref{eq:cdef}) with
 $$
 F_u^{\rm SE}
 =
