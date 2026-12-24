@@ -1,0 +1,1103 @@
+
+
+\documentclass[twocolumn]{aa}  
+
+%
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{bm}
+\usepackage{mathrsfs}
+\usepackage[varg]{txfonts}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=cyan,citecolor=blue}
+
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+\newcommand{\trans}{\mathsf{T}}
+\newcommand{\RII}{R_{\mathrm{II}}}
+\newcommand{\raydir}{\hat{\bm{\Omega}}}
+\newcommand{\raydirp}{\hat{\bm{\Omega}}^{\prime}}
+\newcommand{\clight}{c_{\mathrm{light}}}
+\newcommand{\popvec}{\bm{n}}
+\newcommand{\dq}[1]{\frac{\partial #1}{\partial q_s}}
+\newcommand{\ddq}[1]{\dfrac{\partial #1}{\partial q_s}}
+\newcommand{\pq}[1]{\frac{\partial #1}{\partial q_s}}
+
+\newcommand{\numeq}[1]{\refstepcounter{equation}\label{#1}\eqno(\theequation)}
+
+
+% Line numbers in the outer margins. The options of aa.cls put them all to the left of
+% each column, so those of the right column overlap the text of the left column.
+\makeatletter
+\setpagewiselinenumbers
+\switchlinenumbers
+\runningpagewiselinenumbers
+\makeatother
+
+\begin{document}
+
+
+%\title{Response functions for partial-redistribution radiative transfer}
+\title{Analytical response functions for non-LTE radiative transfer with partial redistribution of scattered photons}
+
+
+   \author{M. Kriginsky\inst{1}, J. de la Cruz Rodr\'\i guez\inst{1}, J. Leenaarts\inst{1}}
+
+   \institute{Institute for Solar Physics, Dept. of Astronomy, Stockholm University, AlbaNova University Centre, 106 91, Stockholm, Sweden}
+
+   \date{Received ; accepted }
+
+\abstract
+  {Inversions under non-local thermodynamic equilibrium (non-LTE), which infer the physical properties of the solar atmosphere from spatially resolved observations, rely on response functions (RFs). RFs describe how the emergent spectrum changes when a physical parameter of the atmosphere is changed. For lines formed with partial frequency redistribution (PRD), RFs have so far been computed only numerically with finite differences, which is much slower than semi-analytical approaches. This is a drawback for the inversion of time series of imaging spectropolarimetric observations, which can easily contain more than $10^7$ spectra. }
+  {We aim to formulate semi-analytical RFs for multilevel non-LTE radiative transfer including explicit PRD closure as part of the problem.}
+  {Starting from a converged non-LTE solution, we differentiate the
+   statistical equilibrium, radiative-transfer, PRD, and material closure equations with respect to an atmospheric parameter. This results in a
+   coupled linear problem for the responses of the atomic populations,
+   redistribution quantities, and the radiation field. We also consider reduced treatments of the background continuum scattering response.}
+  {We implement a code that successfully calculates analytical RFs, in all depth points, in good agreement with the finite differences approach for the PRD lines. We have tested our method using \ion{Ca}{ii} and \ion{Mg}{ii} atom models for the simplified case of 1D plane-parallel geometry.}
+  {In an inversion setup with 25 nodes, our code is between 3.3 and 3.9 times faster than finite differences, depending on the treatment of the background continuum. The gain increases with the number of nodes. These results will significantly increase our capacity to process inversions of data that include PRD lines.}
+
+\keywords{radiative transfer }
+
+\titlerunning{Response functions for partial-redistribution radiative transfer} 
+   \authorrunning{M. Kriginsky et al.}
+   
+   \nolinenumbers          
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+
+
+The physical properties of the solar atmosphere are encoded in the emergent spectrum from a given location. This happens because spectral lines are typically sensitive to the physical state of the atmospheric plasma, at least within a range of atmospheric heights. Therefore, a change in one or more parameters can trigger a noticeable response in the emergent spectrum. This sensitivity to perturbations of the atmospheric physical parameters is encoded mathematically in the so-called response functions \citep[RFs,][]{Mein1971,CaccinEtAl1977,1977A&A....56..111L,RuizCoboDelToro1994}.
+
+For an atmospheric parameter $q_s$, the response function at frequency $\nu$ can be defined as
+$$
+ \vect{\mathcal R}_{q_s}(\nu)
+ =\frac{\partial \vect I_\nu^{\rm em}}{\partial q_s},
+ \numeq{eq:rfdef}
+$$
+where $\vect I_\nu^{\rm em}=(I,Q,U,V)^{\trans}$ is the emergent Stokes vector, that is, the Stokes vector of the radiation that leaves the atmosphere towards the observer. Its components are the four Stokes parameters: the total intensity $I$, the linear polarisation $Q$ and $U$, and the circular polarisation $V$. The response function therefore also has four components, one per Stokes parameter. The parameter $q_s$ can be anything from the temperature, magnetic field, or velocity of the plasma, with the subindex $s$ identifying the depth point or inversion node at which that parameter is perturbed. RFs are also commonly defined per unit optical depth \citep{RuizCoboDelToro1994,DelToroRuizCobo2016}, as the kernel $\vect R_q(\nu,\tau)$ in
+$$
+ \delta\vect I_\nu^{\rm em}=\int_0^\infty \vect R_q(\nu,\tau)\,\delta q(\tau)\,\dd\tau .
+$$\noindent For a discretised atmosphere the two definitions are related by
+$$
+ \vect{\mathcal R}_{q_s}(\nu)\simeq \vect R_q(\nu,\tau_s)\,\Delta\tau_s ,
+$$\noindent where $\Delta\tau_s$ is the optical thickness of the layer associated with depth point $s$. As in \citet{MilicVanNoort2018}, we use the definition of Eq.~\eqref{eq:rfdef}, which directly provides the derivatives required by gradient-based inversions.
+
+RFs form the backbone of data inversion methods, as those usually rely on a form of non-linear least-squares fitting of observed Stokes profiles to determine the physical properties of the plasma where they originate. In a gradient-based
+inversion, the RFs tell how the synthetic spectrum changes when each parameter of the model atmosphere is changed, and are used to decide how to update the model \citep{RuizCoboDelToro1992,DelToroRuizCobo2016}.
+
+Under the assumption of local thermodynamic equilibrium (LTE), the line-formation process is determined entirely by the local properties of the plasma. The assumption allows determining closed analytical expressions for the RFs \citep{RuizCoboDelToro1992,RuizCoboDelToro1994}. In addition, the forward synthesis calculation under LTE is also computationally cheap. Adopting LTE is a reasonable approximation in the photosphere, where collisions are frequent enough that atomic level populations closely follow Saha-Boltzmann statistics. However, as collisions become less frequent in the higher layers such as the chromosphere, the coupled system between the plasma and the radiation field becomes increasingly non-local, and LTE is no longer a valid approximation.
+
+Under non-LTE conditions, obtaining analytical RFs is not straightforward. Furthermore, the forward synthesis can also be considerably more expensive than the LTE counterpart. That is because, even in the simplifying assumption of stationarity, solving the forward problem requires numerically finding the radiation field and the level populations together, because each depends on the other.
+
+Finite differences provide a direct way to obtain RFs under non-LTE conditions and are used, for
+example, in the Stockholm inversion Code \citep[STiC,][]{DeLaCruzRodriguez2019} and the NICOLE code \citep{2015A&A...577A...7S}. However, the computational cost is
+substantial when a perturbation in a parameter $q_s$ changes the internal atomic populations. For
+\(N_q\) degrees of freedom or nodes, finite differences require approximately
+\(N_q\) perturbed syntheses beyond the reference calculation, and
+centred differences approximately \(2N_q\). Reusing a converged solution
+as an initial guess for the perturbed solution can reduce the computational work.
+
+Numerical differentiation also requires a choice of perturbation size.
+Large perturbations do not measure the local slope accurately. Small
+perturbations reduce the truncation error but can amplify errors in the
+spectra being subtracted, including errors from incomplete / limited non-LTE level of 
+convergence. A spectral error of magnitude \(\epsilon_I\)
+produces a derivative error of order \(\epsilon_I/|\Delta q_s|\) for a
+step \(\Delta q_s\). There is therefore no guarantee that reducing the
+step always improves the result. Finite differences can be accurate, but their accuracy and computational cost depend on the
+perturbation size and convergence tolerances together.
+
+\citet{MilicVanNoort2017} formulated an alternative approach based on differentiating the
+coupled transfer and statistical equilibrium equations. Their
+method obtains the population responses from a linear system built upon
+already converged atomic populations, retaining their non-local radiative
+coupling. The Spectropolarimetric non-LTE Analytically Powered Inversion
+code (SNAPI) subsequently used this approach for inversions
+\citep{MilicVanNoort2018}. The advantage of this method is that only one forward calculation is needed, followed by the solution of a system of coupled linear equations. 
+
+This approach can reduce the computational cost compared with finite difference based response functions. The main challenge is to account consistently for the intertwined dependencies among the radiation field, the atomic populations, and the quantities entering the radiative and collisional rates when the governing equations are linearised. Their derivation was developed under the assumption of complete frequency redistribution (CRD). In this regime, collisions occur frequently enough to erase the memory of the absorbed photon, so that the frequency and direction of the emitted photon become uncorrelated with those of the incident radiation. The emission profile can therefore be specified independently of the detailed radiation field, simplifying the response problem.
+
+DeSIRe, the Departure coefficient aided Stokes Inversion based on Response
+functions code, takes a different route
+\citep{RuizCoboEtAl2022}. It combines non-LTE forward synthesis with the
+analytical LTE derivatives. During differentiation, it holds fixed the departure coefficients,
+the ratios of non-LTE populations to their LTE values, and the emission
+profiles of lines forming under partial frequency redistribution (PRD). These quantities are updated in the non-LTE forward
+calculations. This approximation substantially reduces the derivative cost, but it misses the non-local response of the populations and emission profiles to the perturbation.
+
+The purpose of this study is to extend the approach of \citet{MilicVanNoort2017} to include PRD. PRD is relevant for several widely-used resonance lines that form in the solar chromosphere (e.g., \ion{Ca}{ii}~H and K, \ion{Mg}{ii}~h and k, \ion{H}{i} Ly$\alpha$ and Ly$\beta$). We derive the response of the redistribution together with that of the atomic populations, including their dependence on illumination, transition rates,
+and the atmospheric model. Additional closures such as the electron-density closure and background scattering are also accounted for. Once the atomic response is known,
+the emergent intensity and the Zeeman Stokes profiles can be differentiated
+without a second non-linear atomic solution. Our approach closely follows the formalism of the radiative transfer and statistical equilibrium equations developed by \citet{RybickiHummer1991,RybickiHummer1992}, that was later generalised to PRD and implemented into the RH numerical code by \citet{Uitenbroek2001}.
+
+\section{The response problem}
+\label{sec:non-LTE}
+
+We consider a one-dimensional, axially-symmetric and stationary atmosphere described by a set of parameters $\vect q$. In such an atmosphere, the intensity at frequency $\nu$ along the direction $\raydir$ follows from the transfer equation, which for now we write in its scalar form,
+$$
+\raydir\!\cdot\!\nabla I_\nu
+=
+\eta_\nu-\chi_\nu I_\nu,
+\numeq{eq:rte}
+$$
+where $\eta_\nu$ and $\chi_\nu$ are the emissivity and the extinction coefficient. For given boundary conditions, its formal solution gives the intensity as a function of the source function $S_\nu=\eta_\nu/\chi_\nu$ along the ray,
+$$
+I_\nu(\raydir)=\Lambda_{\nu\raydir}[S_\nu].
+\numeq{eq:lambda}
+$$
+The source function depends on the atmospheric parameters, on the level populations, and, in the presence of scattering, on the radiation field itself. We write the populations as the vector $\popvec$ and the mean intensities as the vector $\vect J$. In lines formed in PRD, the source function also depends on the emission profile, which we describe with the vector $\vect c$ defined in Sect.~\ref{sec:cvariable}. The emergent intensity is the formal solution evaluated at the top of the atmosphere in the direction of the observer. Denoting this operation by $\mathcal O_\nu$, we have
+$$
+I_\nu^{\rm em}
+=
+\mathcal O_\nu(\popvec,\vect c,\vect J;\vect q),
+\numeq{eq:forwardoperator}
+$$
+and the response to a parameter $q_s$ is
+$$
+\frac{\partial I_\nu^{\rm em}}{\partial q_s}
+=
+\frac{\partial\mathcal O_\nu}{\partial q_s}
++
+\frac{\partial\mathcal O_\nu}{\partial\popvec}
+\frac{\partial\popvec}{\partial q_s}
++
+\frac{\partial\mathcal O_\nu}{\partial\vect c}
+\frac{\partial\vect c}{\partial q_s}
++
+\frac{\partial\mathcal O_\nu}{\partial\vect J}
+\frac{\partial\vect J}{\partial q_s}.
+\numeq{eq:rfchain}
+$$
+
+The derivatives of $\mathcal O_\nu$ are obtained by differentiating the formal solution. The problem is to find the other three, $\partial\popvec/\partial q_s$, $\partial\vect c/\partial q_s$ and $\partial\vect J/\partial q_s$. In LTE, the populations are explicit functions of the local temperature and density, and their derivatives can be obtained from quantities determined locally by the atmospheric model. In non-LTE this is no longer the case. There, $\popvec$, $\vect c$ and $\vect J$ depend on each other, and are known only as the solution of a set of coupled equations that must be satisfied simultaneously. We refer to these equations as the closures of the problem, and write them as
+$$
+\vect F(\vect x;\vect q)=0,
+\qquad
+\vect x=(\popvec,\vect c,\vect J).
+\numeq{eq:closures}
+$$
+Although this only defines $\vect x$ implicitly, it is all we need to compute its derivatives. By the implicit function theorem, if $\partial\vect F/\partial\vect x$ is non-singular at the converged solution, they satisfy
+$$
+\frac{\partial\vect F}{\partial\vect x}\,\dq{\vect x}
+=
+-\frac{\partial\vect F}{\partial q_s}.
+\numeq{eq:dF}
+$$
+This is a linear system $\mat A\vect x'=\vect b$ for $\vect x'=\partial\vect x/\partial q_s$, and it is the core of this work. The three variables are defined by three closures: the statistical equilibrium (SE) for $\popvec$, the PRD closure for $\vect c$, and the radiative transfer (RT) for $\vect J$. Written out, the system is
+$$
+\setlength{\arraycolsep}{3.5pt}
+\underbrace{
+\begin{bmatrix}
+\dfrac{\partial\vect F^{\rm SE}}{\partial\popvec} & \dfrac{\partial\vect F^{\rm SE}}{\partial\vect c} & \dfrac{\partial\vect F^{\rm SE}}{\partial\vect J}
+\\[2.5ex]
+\dfrac{\partial\vect F^{\rm PRD}}{\partial\popvec} & \dfrac{\partial\vect F^{\rm PRD}}{\partial\vect c} & \dfrac{\partial\vect F^{\rm PRD}}{\partial\vect J}
+\\[2.5ex]
+\dfrac{\partial\vect F^{\rm RT}}{\partial\popvec} & \dfrac{\partial\vect F^{\rm RT}}{\partial\vect c} & \dfrac{\partial\vect F^{\rm RT}}{\partial\vect J}
+\end{bmatrix}}_{\textstyle\mat A}
+\underbrace{
+\begin{bmatrix}
+\ddq{\popvec}
+\\[2.5ex]
+\ddq{\vect c}
+\\[2.5ex]
+\ddq{\vect J}
+\end{bmatrix}}_{\textstyle\vect x'}
+=
+\underbrace{
+-\begin{bmatrix}
+\dfrac{\partial\vect F^{\rm SE}}{\partial q_s}
+\\[2.5ex]
+\dfrac{\partial\vect F^{\rm PRD}}{\partial q_s}
+\\[2.5ex]
+\dfrac{\partial\vect F^{\rm RT}}{\partial q_s}
+\end{bmatrix}}_{\textstyle\vect b}.
+\numeq{eq:fullreduced}
+$$
+
+Both $\mat A$ and $\vect b$ are computed from the converged solution, which is known. The matrix does not depend on the choice of $q_s$. One converged solution and one matrix therefore give the RFs to all parameters at all depths, and only $\vect b$ is different for each of them. Under CRD, $\vect c$ and the PRD closure disappear, and the system reduces to that of \citet{MilicVanNoort2017}.
+
+In the following, we write the closures (Sect.~\ref{sec:prd}), differentiate them to obtain $\mat A$ and $\vect b$ (Sect.~\ref{sec:linearization}), and solve the system (Sect.~\ref{sec:implementation}). The emergent RFs, including polarisation, then follow from Eq.~\eqref{eq:rfchain} (Sect.~\ref{sec:polarized}).
+
+
+\section{The coupled non-LTE and PRD closures}
+\label{sec:prd}
+
+We now introduce the closure equations that define the converged solution of the non-LTE problem, and that must be satisfied when the equilibrium is reached. We outline the main equations, following \citet{RybickiHummer1991,RybickiHummer1992} for the statistical equilibrium and the radiative transfer, and \citet{1995ApJ...455..376H}, \citet{Uitenbroek2001} and \citet{2017A&A...597A..46S} for PRD. For moving atmospheres we use the hybrid approximation of \citet[][see also \citealt{2002ApJ...568.1066V}]{Leenaarts2012}. We refer to these works for the details.
+
+\subsection{Statistical equilibrium}
+\label{sec:se}
+
+In statistical equilibrium, the transitions out of each atomic level $i$ balance those into it,
+$$
+F_i^{\rm SE}
+=
+n_i\sum_{j\ne i}P_{ij}
+-
+\sum_{j\ne i}n_jP_{ji}
+=
+0,
+\qquad
+P_{ij}=C_{ij}+R_{ij},
+\numeq{eq:se}
+$$
+where $n_i$ is the population of the level, and $C_{ij}$ and $R_{ij}$ are the collisional and radiative rates from level $i$ to level $j$. One of these equations is redundant for each species $a$, and is replaced by the conservation of its total number density $N_a$,
+$$
+\sum_{i\in a}n_i=N_a.
+\numeq{eq:conservation}
+$$
+
+The collisional rates depend on the local temperature and particle densities. The radiative rates depend on the specific intensity $I_\nu$. For a line between a lower level $l$ and an upper level $u$,
+$$
+\begin{aligned}
+R_{lu}&=B_{lu}\overline J_{lu},
+&
+\overline J_{lu}&=\int\phi_{lu}I_\nu\,\dd\Gamma,\\
+R_{ul}&=A_{ul}+B_{ul}\overline J_{ul}^{\,\psi},
+&
+\overline J_{ul}^{\,\psi}&=\int\psi_{ul}I_\nu\,\dd\Gamma,
+\end{aligned}
+\numeq{eq:Rdown}
+$$
+with $\dd\Gamma=\dd\nu\,\dd\Omega/(4\pi)$. The Einstein coefficients $A_{ul}$, $B_{ul}$ and $B_{lu}$ describe spontaneous emission, stimulated emission and absorption, and $\phi_{lu}$ and $\psi_{ul}$ are the normalised absorption and emission profiles.
+
+
+\subsection{Radiative transfer}
+\label{sec:radiationclosure}
+\label{sec:backgroundcontinuum}
+
+The emissivity and the extinction coefficient in the transfer equation, Eq.~\eqref{eq:rte}, are sums over the spectral lines and the background continuum,
+$$
+\eta_\nu=\sum_{\rm lines}\eta_{ul}+\eta_\nu^{\rm bg},
+\qquad
+\chi_\nu=\sum_{\rm lines}\chi_{lu}+\chi_\nu^{\rm bg}.
+\numeq{eq:totalcoef}
+$$
+Each line contributes
+$$
+\begin{aligned}
+\eta_{ul}&=a_{lu}\,n_uA_{ul}\,\psi_{ul},\\
+\chi_{lu}&=a_{lu}\left(n_lB_{lu}\,\phi_{lu}-n_uB_{ul}\,\psi_{ul}\right),
+\end{aligned}
+\numeq{eq:linecoef}
+$$
+with $a_{lu}=h\nu_0/(4\pi)$, where $h$ is the Planck constant and $\nu_0$ the line-centre frequency. Bound--free transitions of the model atoms are included in the same way. The continuum consists of true absorption in LTE and isotropic monochromatic scattering, with coefficients $\kappa_\nu$ and $\sigma_\nu$,
+$$
+\eta_\nu^{\rm bg}=\kappa_\nu B_\nu(T)+\sigma_\nu J_\nu,
+\qquad
+\chi_\nu^{\rm bg}=\kappa_\nu+\sigma_\nu,
+\numeq{eq:backgroundemission}
+$$
+where $B_\nu(T)$ is the Planck function at temperature $T$ and
+$$
+J_\nu=\oint I_\nu(\raydir)\,\frac{\dd\Omega}{4\pi}
+\numeq{eq:meanintensity}
+$$
+is the mean intensity.
+
+The other closures do not contain the intensity itself, but averages of it over angle and frequency. Each average is a linear operator acting on the intensity. We write $\mat P$ for the collection of these operators and $\vect{\mathcal J}$ for that of the averages,
+$$
+\vect{\mathcal J}=\mat P[I],
+\qquad
+\mat P=\left(\mat P_J,\,\mat P_\phi,\,\mat P_\psi,\,\mat P_\star\right).
+\numeq{eq:radiationprojection}
+$$
+The first operator is the average over angle of Eq.~\eqref{eq:meanintensity}, $J_\nu=\mat P_J[I]$, which enters the continuum scattering. The next two are the averages over the line profiles of Eq.~\eqref{eq:Rdown}, $\overline J_{lu}=\mat P_\phi[I]$ and $\overline J_{ul}^{\,\psi}=\mat P_\psi[I]$, which enter the radiative rates. The last one, $\mat P_\star$, enters the PRD closure and is defined in Sect.~\ref{sec:cvariable}.
+
+With Eq.~\eqref{eq:lambda}, all the averages follow from the source function, as $\mat P\bigl[\Lambda[S]\bigr]$. The source function, however, depends itself on one of them, $J_\nu$, through the continuum scattering. We therefore keep $J_\nu$ as a variable and eliminate the others. The vector $\vect J$ contains $J_\nu$ at all frequencies and depths, and its closure is
+$$
+\vect F^{\rm RT}
+=
+\vect J-\mat P_J\bigl[\Lambda[S]\bigr]
+=
+0.
+\numeq{eq:rtclosure}
+$$
+The $\Lambda$ operator couples all depths of the atmosphere, and the source function depends on the populations. This makes the non-LTE problem non-local and non-linear.
+
+
+\subsection{Partial redistribution}
+\label{sec:cvariable}
+
+The emission profile $\psi_{ul}$ remains to be specified. Under CRD, the frequency and direction of the emitted photon are uncorrelated with those of the absorbed one, and $\psi_{ul}=\phi_{lu}$. In strong resonance lines formed at low density, elastic collisions are too infrequent to destroy this correlation, and the emission profile depends on the radiation field. Its ratio to the absorption profile is
+$$
+\rho_{lu}(\nu,\raydir)
+\equiv\frac{\psi_{ul}(\nu,\raydir)}{\phi_{lu}(\nu,\raydir)}
+=
+1+\gamma_u\frac{n_lB_{lu}}{n_uP_u}\left[\widetilde J_{lu}(\nu,\raydir)-\overline J_{lu}\right],
+\numeq{eq:rho_def}
+$$
+where $P_u=\sum_{j\ne u}P_{uj}$ is the total rate out of the upper level, and
+$$
+\gamma_u=\frac{P_u}{D_u},
+\qquad
+D_u=P_u+Q_u^{\rm el},
+\numeq{eq:coherency}
+$$
+is the coherence fraction, which decreases with the rate of elastic collisions $Q_u^{\rm el}$. The redistribution integral is
+$$
+\widetilde J_{lu}(\nu,\raydir)=\int\frac{\RII(\nu,\raydir;\nu',\raydirp)}{\phi_{lu}(\nu,\raydir)}\,I_{\nu'}(\raydirp)\,\dd\Gamma',
+\numeq{eq:kernel}
+$$
+where the redistribution function $\RII$ couples the absorbed photon $(\nu',\raydirp)$ to the emitted photon $(\nu,\raydir)$, for a radiatively broadened upper level and an infinitely sharp lower level \citep{Hummer1962}.
+
+For an isotropic radiation field, the integral over angle can be performed analytically, and Eq.~\eqref{eq:kernel} becomes
+$$
+\widetilde J_{lu}(\nu)=\int g_{\rm II}(\nu',\nu)\,J_{\nu'}\,\dd\nu',
+\numeq{eq:gII}
+$$
+where $g_{\rm II}$ is the angle-averaged redistribution function. This is not accurate if the velocities in the atmosphere are larger than the Doppler width of the line. The hybrid approximation evaluates Eq.~\eqref{eq:gII} in the comoving frame, with $J$ replaced by the mean intensity in that frame,
+$$
+J^\star_{\nu^\star}=\mat P_\star[I]=\oint I_\nu(\raydir)\,\frac{\dd\Omega}{4\pi},
+\qquad
+\nu=\nu^\star\left(1+\frac{\raydir\!\cdot\!\vect v}{\clight}\right).
+\numeq{eq:gasintensity}
+$$
+Here $\vect v$ is the velocity of the gas, $\clight$ is the speed of light, and the star marks quantities in the comoving frame.
+
+Since $\rho_{lu}-1$ is inversely proportional to the populations $n_u$, we introduce an auxiliary variable $c_{lu}$ as
+$$
+c_{lu}
+=
+n_u(\rho_{lu}-1),
+\numeq{eq:cdef}
+$$
+so that $n_u\rho_{lu}=n_u+c_{lu}$. Using $c_{lu}$ is equivalent to using the ratio $\rho_{lu}$, as is done in other non-LTE codes. The line coefficients of Eq.~\eqref{eq:linecoef} become
+$$
+\begin{aligned}
+\eta_{ul}
+&=
+a_{lu}A_{ul}\phi_{lu}(n_u+c_{lu}),\\
+\chi_{lu}
+&=
+a_{lu}\phi_{lu}
+\left[
+n_lB_{lu}
+-
+B_{ul}(n_u+c_{lu})
+\right],
+\end{aligned}
+\numeq{eq:chi_c}
+$$
+and Eq.~\eqref{eq:rho_def} becomes the PRD closure
+$$
+F^{\rm PRD}_{lu}
+=
+D_u\,c_{lu}
+-
+n_lB_{lu}\left(\widetilde J_{lu}-\overline J_{lu}\right)
+=
+0,
+\numeq{eq:c_balance}
+$$
+for every depth and every frequency of the line. With cross-redistribution, photons absorbed in other transitions $r$ with the same upper level also contribute. The second term is then a sum over these transitions,
+$$
+F^{\rm PRD}_{lu}
+=
+D_u\,c_{lu}
+-
+\sum_r n_{l_r}B_{l_ru}\left(\widetilde J_{r,lu}-\overline J_{r}\right),
+\numeq{eq:Uchannels}
+$$
+where $l_r$ is the lower level of transition $r$ and $\widetilde J_{r,lu}$ contains the redistribution function from $r$ to the line.
+
+
+\subsection{Material quantities}
+\label{sec:electronclosure}
+
+The rates and the transfer coefficients also depend on the electron density $n_e$. The rate of collisions with electrons, for example, is
+$$
+C_{ij}^{(e)}
+=
+n_e k_{ij}(T),
+\numeq{eq:electroncollision}
+$$
+with $k_{ij}(T)$ the rate coefficient for electron impact. Depending on the problem, the electron density is prescribed, obtained from an equation of state, or coupled to the non-LTE populations through charge neutrality. We treat all these cases together by collecting $n_e$ and any other material quantities in the vector $\vect y$, defined by the material closure
+$$
+\vect M(\vect y,\popvec;\vect q)=0.
+\numeq{eq:materialclosure}
+$$
+
+
+\subsection{The complete closure problem}
+\label{sec:completeclosure}
+
+In summary, the converged state simultaneously satisfies five closures,
+$$
+\begin{aligned}
+&\text{statistical equilibrium:} & \vect F^{\rm SE}&=0,\\
+&\text{PRD:} & \vect F^{\rm PRD}&=0,\\
+&\text{radiative transfer:} & I_\nu-\Lambda_{\nu\raydir}[S_\nu]&=0,\\
+&\text{radiation:} & \vect{\mathcal J}-\mat P[I]&=0,\\
+&\text{material:} & \vect M(\vect y,\popvec;\vect q)&=0.
+\end{aligned}
+\numeq{eq:Fdef}
+$$
+The first two closures describe the atomic solution. The third propagates the radiation. The fourth returns the radiation averages to the quantities that depend on them. The fifth provides the material quantities. A converged non-LTE solution is a point at which all five are simultaneously satisfied. The analytical RF problem consists of finding how this point moves when one component $q_s$ of the atmosphere is changed.
+
+
+\section{The matrix and the right-hand side}
+\label{sec:linearization}
+
+The elements of $\mat A$ are the derivatives of $\vect F^{\rm SE}$, $\vect F^{\rm PRD}$ and $\vect F^{\rm RT}$ with respect to $\popvec$, $\vect c$ and $\vect J$. Those of $\vect b$ are their derivatives with respect to $q_s$, with the opposite sign. The averages of the intensity and the material quantities are functions of $\popvec$, $\vect c$, $\vect J$ and $\vect q$, given by the other closures, so their derivatives enter through the chain rule. We write $x$ for any of $\popvec$, $\vect c$, $\vect J$ and $q_s$, and give the contribution of one PRD line. Lines in CRD follow with $c_{lu}=0$, and the contributions of all transitions are added.
+
+\subsection{Intensity and its averages}
+\label{sec:transferresponse}
+\label{sec:intensityelimination}
+
+The derivative of the transfer equation, Eq.~\eqref{eq:rte}, is
+$$
+\raydir\!\cdot\!\nabla\frac{\partial I_\nu}{\partial x}
+=
+\left(\frac{\partial\eta_\nu}{\partial x}-I_\nu\frac{\partial\chi_\nu}{\partial x}\right)-\chi_\nu\frac{\partial I_\nu}{\partial x}.
+\numeq{eq:drte}
+$$
+This is again a transfer equation with the same extinction, in which the parenthesis takes the place of the emissivity. Its solution is therefore given by the same $\Lambda$ operator,
+$$
+\frac{\partial I_\nu}{\partial x}
+=
+\Lambda_{\nu\raydir}\!\left[\frac{1}{\chi_\nu}\left(\frac{\partial\eta_\nu}{\partial x}-I_\nu\frac{\partial\chi_\nu}{\partial x}\right)\right].
+\numeq{eq:dIlambda}
+$$
+The derivatives of the coefficients follow from Eqs.~\eqref{eq:chi_c} and~\eqref{eq:backgroundemission},
+$$
+\begin{aligned}
+\frac{\partial\eta_\nu}{\partial n_l}&=0,
+&
+\frac{\partial\chi_\nu}{\partial n_l}&=a_{lu}B_{lu}\phi_{lu},\\
+\frac{\partial\eta_\nu}{\partial n_u}=\frac{\partial\eta_\nu}{\partial c_{lu}}&=a_{lu}A_{ul}\phi_{lu},
+&
+\frac{\partial\chi_\nu}{\partial n_u}=\frac{\partial\chi_\nu}{\partial c_{lu}}&=-a_{lu}B_{ul}\phi_{lu},\\
+\frac{\partial\eta_\nu}{\partial J_\nu}&=\sigma_\nu,
+&
+\frac{\partial\chi_\nu}{\partial J_\nu}&=0,
+\end{aligned}
+\numeq{eq:deta_c}
+$$
+and for the right-hand side,
+$$
+\begin{aligned}
+\pq{\eta_\nu}={}&a_{lu}A_{ul}(n_u+c_{lu})\pq{\phi_{lu}}+B_\nu\pq{\kappa_\nu}+\kappa_\nu\pq{B_\nu}+J_\nu\pq{\sigma_\nu},\\
+\pq{\chi_\nu}={}&a_{lu}\left[n_lB_{lu}-B_{ul}(n_u+c_{lu})\right]\pq{\phi_{lu}}+\pq{\kappa_\nu}+\pq{\sigma_\nu}.
+\end{aligned}
+\numeq{eq:fullcont}
+$$
+For $x=q_s$, the derivative of the lower boundary condition is also included.
+
+The derivatives of the averages follow from Eq.~\eqref{eq:radiationprojection},
+$$
+\frac{\partial\vect{\mathcal J}}{\partial x}
+=
+\mat P\!\left[\frac{\partial I}{\partial x}\right]
++
+\frac{\partial\mat P}{\partial x}[I].
+\numeq{eq:dprojection}
+$$
+The first term is the average of the derivative of the intensity. It contains the $\Lambda$ operator and couples all depths. The second term is local. It is zero for $\mat P_J$. The operators $\mat P_\phi$ and $\mat P_\psi$ depend on $q_s$ through the line profiles, and $\mat P_\psi$ also depends on $n_u$ and $c_{lu}$, because $\psi_{ul}=\phi_{lu}(1+c_{lu}/n_u)$. The operator $\mat P_\star$ depends on the velocity through the Doppler shift (Appendix~\ref{app:prdoperator}).
+
+
+\subsection{Radiative transfer}
+\label{sec:rtrow}
+
+The closure of Eq.~\eqref{eq:rtclosure} gives
+$$
+\frac{\partial\vect F^{\rm RT}}{\partial x}
+=
+\frac{\partial\vect J}{\partial x}
+-
+\mat P_J\!\left[\frac{\partial I}{\partial x}\right],
+\numeq{eq:dJlambda}
+$$
+where the first term is the identity matrix $\mat 1$ for $x=\vect J$, and zero for all other $x$.
+
+
+\subsection{Statistical equilibrium}
+\label{sec:seresponse}
+
+The line contributes to the closure of its upper level (Eqs.~\ref{eq:se}, \ref{eq:Rdown} and~\ref{eq:cdef}) with
+$$
+F_u^{\rm SE}
+=
+n_u\left(A_{ul}+B_{ul}\,\mat P_\psi[I]\right)
+-
+n_lB_{lu}\,\mat P_\phi[I],
+\numeq{eq:netrate}
+$$
+and to that of its lower level with the opposite sign. Its derivative is
+$$
+\frac{\partial F_u^{\rm SE}}{\partial x}
+=
+\left.\frac{\partial F_u^{\rm SE}}{\partial x}\right|_I
++
+n_uB_{ul}\,\mat P_\psi\!\left[\frac{\partial I}{\partial x}\right]
+-
+n_lB_{lu}\,\mat P_\phi\!\left[\frac{\partial I}{\partial x}\right],
+\numeq{eq:dseI}
+$$
+where the explicit derivatives, at fixed intensity, include those of $\mat P_\phi$ and $\mat P_\psi$. With $n_u\psi_{ul}=\phi_{lu}(n_u+c_{lu})$, they are
+$$
+\begin{aligned}
+\left.\frac{\partial F_u^{\rm SE}}{\partial n_l}\right|_I&=-R_{lu},\\
+\left.\frac{\partial F_u^{\rm SE}}{\partial n_u}\right|_I&=A_{ul}+B_{ul}\overline J_{lu},\\
+\left.\frac{\partial F_u^{\rm SE}}{\partial c_{lu}(\nu^\star)}\right|_I&=w_\nu B_{ul}\phi_{lu}J^\star_{\nu^\star},\\
+\left.\frac{\partial F_u^{\rm SE}}{\partial q_s}\right|_I&=\int\pq{\phi_{lu}}\left[B_{ul}(n_u+c_{lu})-n_lB_{lu}\right]I_\nu\,\dd\Gamma,
+\end{aligned}
+\numeq{eq:dse}
+$$
+and $w_\nu$ is the weight of the frequency $\nu$ in the integral. There is no explicit derivative with respect to $J_\nu$. Collisions from level $i$ to level $j$ add $C_{ij}$ to $\partial F_i^{\rm SE}/\partial n_i$ and $n_i\,\partial C_{ij}/\partial q_s$ to $\partial F_i^{\rm SE}/\partial q_s$, and the same terms with the opposite sign to the closure of level $j$. In the row of particle conservation, the elements of $\mat A$ are equal to one and the element of $\vect b$ is $\partial N_a/\partial q_s$.
+
+
+\subsection{Partial redistribution}
+\label{sec:prdresponse}
+
+The PRD closure, Eq.~\eqref{eq:c_balance}, is evaluated in the comoving frame, with the hybrid approximation. In this subsection all frequencies are in that frame and we omit the star of $\nu^\star$. The closure at the frequency $\nu$ contains the mean intensity $J^\star_{\nu'}$ at all the frequencies $\nu'$ of the line. Its derivative is
+$$
+\begin{aligned}
+\frac{\partial F_\nu^{\rm PRD}}{\partial x}
+={}&
+\left.\frac{\partial F_\nu^{\rm PRD}}{\partial x}\right|_{I,D_u}
++
+c_{lu}\frac{\partial D_u}{\partial x}\\
+&-
+n_lB_{lu}\int\left[g_{\rm II}(\nu',\nu)-\phi_{lu}(\nu')\right]\frac{\partial J^\star_{\nu'}}{\partial x}\,\dd\nu'.
+\end{aligned}
+\numeq{eq:dHI}
+$$
+The last term is the redistribution of the photons. The term with $D_u$ appears because the coherence fraction depends on all the rates out of the upper level, and is given in Appendix~\ref{app:localderivatives}. The explicit derivatives are
+$$
+\begin{aligned}
+\left.\frac{\partial F_\nu^{\rm PRD}}{\partial n_l}\right|_{I,D_u}&=-B_{lu}\left(\widetilde J_{lu}-\overline J_{lu}\right),\\
+\left.\frac{\partial F_\nu^{\rm PRD}}{\partial c_{lu}(\nu')}\right|_{I,D_u}&=D_u\,\delta_{\nu\nu'},\\
+\left.\frac{\partial F_\nu^{\rm PRD}}{\partial q_s}\right|_{I,D_u}&=-n_lB_{lu}\int\pq{}\left[g_{\rm II}(\nu',\nu)-\phi_{lu}(\nu')\right]J^\star_{\nu'}\,\dd\nu',
+\end{aligned}
+\numeq{eq:dH}
+$$
+where $\delta_{\nu\nu'}$ is one for $\nu=\nu'$ and zero otherwise. Those with respect to $n_u$ and $J_\nu$ are zero. The derivative of $J^\star=\mat P_\star[I]$ is given by Eq.~\eqref{eq:dprojection}, and that of $g_{\rm II}$ in Appendix~\ref{app:prdoperator}.
+
+
+\subsection{Material quantities}
+\label{sec:materialresponse}
+
+The collisional rates, the line profiles and the continuum coefficients in the expressions above depend on the material quantities $\vect y$, which are functions of $\popvec$ and $\vect q$. Their derivatives follow from Eq.~\eqref{eq:materialclosure},
+$$
+\frac{\partial\vect y}{\partial\popvec}
+=
+-\left(\frac{\partial\vect M}{\partial\vect y}\right)^{-1}\frac{\partial\vect M}{\partial\popvec},
+\qquad
+\pq{\vect y}
+=
+-\left(\frac{\partial\vect M}{\partial\vect y}\right)^{-1}\pq{\vect M}.
+\numeq{eq:materialelimination}
+$$
+They enter through the chain rule. For the rate of collisions with electrons, for example,
+$$
+\frac{\partial C_{ij}^{(e)}}{\partial\popvec}
+=
+k_{ij}\frac{\partial n_e}{\partial\popvec},
+\qquad
+\pq{C_{ij}^{(e)}}
+=
+k_{ij}\pq{n_e}
++
+n_e\frac{\dd k_{ij}}{\dd T}\pq{T}.
+\numeq{eq:dcollisionelectron}
+$$
+The first derivative adds to the elements of $\mat A$ for the populations, and is zero if $n_e$ does not depend on them. The second enters $\vect b$. If electron density is instead an independently prescribed atmospheric variable, its derivative with respect to another independent parameter is zero. These are physically different problems even if the reference value of $n_e$ is the same.
+
+
+\section{Solution of the linear system}
+\label{sec:implementation}
+
+We implemented the approach described in the previous sections into a numerical code to solve the linear system of Eq.~\eqref{eq:fullreduced}. The equilibrium population and radiation state was obtained with the numerical code STiC, which itself incorporates the RH code as its forward solver.
+
+\subsection{Structure of the matrix}
+\label{sec:matrixexample}
+
+\begin{figure*}
+\centering
+\includegraphics[width=18cm]{Fig_3_matrix.pdf}
+\caption{Structure of the linear system for the \ion{Ca}{ii} atom in a static atmosphere, with the full-continuum treatment. Top: Grotrian diagram (energies not to scale). Bottom left: nonzero elements of the matrix $\mat A$ of Eq.~\eqref{eq:fullreduced} that couple a depth point with itself, coloured by the transition that causes them. The rows are the closures of the statistical equilibrium (SE), of the PRD lines H and K, and of the radiative transfer (RT). Bottom right: the full matrix for 4 depth points. The thick line outlines the preconditioner $\mat M$ of Eq.~\eqref{eq:precond}.}
+\label{Figure:3}
+\end{figure*}
+
+Figure~\ref{Figure:3} shows the nonzero elements of $\mat A$ for the \ion{Ca}{ii} atom, with three frequencies in each of H and K, one in each line of the infrared triplet, and one in the ultraviolet (UV) continua. For simplicity, the frequencies of different lines do not overlap in this example. The nonzero elements follow from the transitions of the atom. The intensity at one frequency depends on the populations of the levels that have a transition at that frequency, on $c_{lu}$ if the transition is a PRD line, and on $J_\nu$ through the continuum scattering. Each closure is then coupled to the variables of all the frequencies that it contains (Fig.~\ref{Figure:3}, bottom left):
+\begin{itemize}
+\item \emph{Statistical equilibrium.} The closure of a level contains the frequencies of all its transitions. For example, level 2 is coupled to $J_\nu$ at 854\,nm and in the continuum, but not in H, K or the other two lines of the triplet, and it is not coupled to $\vect c$. The pairs of levels without a radiative transition (grey) are coupled by collisions with electrons, which do not follow the selection rules of the radiative transitions. The row of particle conservation, which replaces one of these closures, is not shown.
+\item \emph{PRD.} The closure of a line contains all the frequencies of the line. Through $D_u$, it also contains those of the other transitions out of its upper level: the 866\,nm line for H, the 850 and 854\,nm lines for K, and the UV continua for both. H and K have different upper levels, so neither closure contains $\vect c$ of the other line.
+\item \emph{Radiative transfer.} The closure contains a single frequency.
+\end{itemize}
+
+All the closures contain the intensity, and the $\Lambda$ operator couples the intensity at one depth to the variables at all depths. The full matrix (Fig.~\ref{Figure:3}, bottom right) therefore has nonzero elements between all pairs of depth points. Only the collisions and the explicit derivatives of Sect.~\ref{sec:linearization} are local.
+
+
+\subsection{Treatment of continuum scattering}
+\label{sec:fullcontinuum}
+\label{sec:frozenbackground}
+\label{sec:planckbackground}
+
+The mean intensity $J_\nu$ is a variable of the system only because of the continuum scattering. Its derivative could also be eliminated, because the third row of Eq.~\eqref{eq:fullreduced} gives
+$$
+\dq{\vect J}
+=
+-\left(\frac{\partial\vect F^{\rm RT}}{\partial\vect J}\right)^{-1}
+\left(
+\frac{\partial\vect F^{\rm RT}}{\partial\popvec}\,\dq{\popvec}
++
+\frac{\partial\vect F^{\rm RT}}{\partial\vect c}\,\dq{\vect c}
++
+\pq{\vect F^{\rm RT}}
+\right).
+\numeq{eq:Jelim}
+$$
+This is only useful if the matrix to be inverted is cheap to invert. From Eqs.~\eqref{eq:dIlambda}, \eqref{eq:deta_c} and~\eqref{eq:dJlambda}, its product with $\partial\vect J/\partial q_s$ is
+$$
+\frac{\partial\vect F^{\rm RT}}{\partial\vect J}\,\dq{\vect J}
+=
+\dq{\vect J}-\mat P_J\!\left[\Lambda\!\left[\frac{\sigma_\nu}{\chi_\nu}\,\dq{J_\nu}\right]\right].
+\numeq{eq:CJ}
+$$
+The matrix differs from the identity only because of the scattering, which couples all depths at each frequency. In the full-continuum treatment we do not invert it, and keep $\partial\vect J/\partial q_s$ as an unknown.
+
+We also consider two approximations, in which the derivative of the scattering emissivity $\sigma_\nu J_\nu$ does not contain $\partial J_\nu/\partial q_s$,
+$$
+\dq{(\sigma_\nu J_\nu)}
+\approx
+\begin{cases}
+J_\nu\,\dfrac{\partial\sigma_\nu}{\partial q_s}+\sigma_\nu\,\ddq{J_\nu} & \text{full continuum},\\[2ex]
+J_\nu\,\dfrac{\partial\sigma_\nu}{\partial q_s} & \text{frozen continuum},\\[2ex]
+B_\nu\,\dfrac{\partial\sigma_\nu}{\partial q_s}+\sigma_\nu\,\dfrac{\partial B_\nu}{\partial q_s} & \text{Planck continuum}.
+\end{cases}
+\numeq{eq:frozenbackground}
+$$
+The frozen-continuum treatment neglects the derivative of the scattered radiation. The Planck-continuum treatment, used by \citet{MilicVanNoort2017}, replaces $J_\nu$ by the local Planck function in the derivative. In both, $\partial\eta_\nu/\partial J_\nu=0$ in Eq.~\eqref{eq:deta_c}. The matrix of Eq.~\eqref{eq:CJ} is then the identity, and the first two closures no longer depend on $\vect J$. They form a smaller system,
+$$
+\begin{bmatrix}
+\dfrac{\partial\vect F^{\rm SE}}{\partial\popvec} & \dfrac{\partial\vect F^{\rm SE}}{\partial\vect c}
+\\[2.5ex]
+\dfrac{\partial\vect F^{\rm PRD}}{\partial\popvec} & \dfrac{\partial\vect F^{\rm PRD}}{\partial\vect c}
+\end{bmatrix}
+\begin{bmatrix}
+\ddq{\popvec}\\[2.5ex] \ddq{\vect c}
+\end{bmatrix}
+=
+-\begin{bmatrix}
+\dfrac{\partial\vect F^{\rm SE}}{\partial q_s}\\[2.5ex] \dfrac{\partial\vect F^{\rm PRD}}{\partial q_s}
+\end{bmatrix}.
+\numeq{eq:Axforcing}
+$$
+These approximations only remove the derivative of the scattered continuum radiation. The derivatives of the intensity with respect to $\popvec$ and $\vect c$ are still contained in Eqs.~\eqref{eq:dseI} and~\eqref{eq:dHI}. In practice, we found that it was cheaper to solve this smaller system only for the frozen-continuum and Planck-continuum treatments. For the full-continuum treatment, it was faster to directly solve the system of Eq.~\eqref{eq:fullreduced}.
+
+
+\subsection{Solution with preconditioned GMRES}
+\label{sec:solution}
+
+For \ion{Ca}{ii} and \ion{Mg}{ii} in an atmosphere with 63 depth points, the system has 784\,728 unknowns in the full-continuum treatment and 497\,826 in the other two, and $\mat A$ is too large to store or invert. We therefore solve $\mat A\vect x'=\vect b$ with the iterative GMRES method \citep{SaadSchultz1986}, which only needs the product of $\mat A$ with a vector. Each product requires one formal solution, Eq.~\eqref{eq:dIlambda}, to which $\mat P$ is applied to obtain the averages in all three rows, and the explicit derivatives, which are local. The matrix is therefore never stored.
+
+To reduce the number of iterations, we use a right preconditioner $\mat M\approx\mat A$,
+$$
+\mat A\mat M^{-1}\vect z=\vect b,
+\qquad
+\vect x'=\mat M^{-1}\vect z.
+\numeq{eq:rightprec}
+$$
+We chose the symmetric Gauss--Seidel preconditioner \citep[][Sect.~10.2]{Saad2003},
+$$
+\mat M=(\mat D+\mat L)\,\mat D^{-1}(\mat D+\mat U),
+\numeq{eq:precond}
+$$
+where $\mat D$, $\mat L$ and $\mat U$ are the diagonal, the lower triangular and the upper triangular parts of the matrix. We order the unknowns by depth, so these parts are made of blocks, one per pair of depth points (Fig.~\ref{Figure:3}, bottom right). Applying $\mat M^{-1}$ then only requires solving one lower and one upper triangular system, and the diagonal blocks are factorised only once.
+
+We build $\mat M$ from a simplified version of $\mat A$. Only neighbouring depth points are coupled: the elements for more distant points (outside the outline in Fig.~\ref{Figure:3}) are set to zero, and so are the elements for neighbouring points that are smaller than $10^{-3}$ of the largest such element in the same row. In the PRD closure, the redistribution (last term of Eq.~\ref{eq:dHI}) is included only between nearby frequencies, in groups of three. The elements between other frequencies of the line (pale in Fig.~\ref{Figure:3}) contain only the terms with $D_u$.
+
+Each solution was accepted when its relative residual, computed with the exact matrix $\mat A$, was below $10^{-9}$. For the RFs to temperature at the 63 depth points, this took a median of about 30 iterations in all three treatments of the continuum.
+
+
+\section{Emergent and polarised response functions}
+\label{sec:polarized}
+\label{sec:emergentresponse}
+
+The solution of the linear system contains the derivatives of $\popvec$, $\vect c$ and $\vect J$. The emergent RFs then follow from the chain rule, Eq.~\eqref{eq:rfchain}, with one differentiated formal solution towards the observer.
+
+For Zeeman polarization we first solve the scalar non-LTE problem and assume that the polarized radiation does not feed back into the scalar level populations. Along the ray, with geometrical path length $z$, the polarized transfer equation for the Stokes vector $\vect I$ is
+$$
+\frac{\dd\vect I}{\dd z}
++
+\mat K\vect I
+=
+\vect\epsilon,
+\numeq{eq:polarized_rte}
+$$
+where $\mat K$ is the propagation matrix and $\vect\epsilon$ is the polarized emissivity vector. Its derivative is
+$$
+\frac{\dd}{\dd z}\dq{\vect I}
++
+\mat K\,\dq{\vect I}
+=
+\dq{\vect\epsilon}
+-
+\dq{\mat K}\,\vect I.
+\numeq{eq:polarized_drte}
+$$
+The derivatives of $\mat K$ and $\vect\epsilon$ contain those of $\popvec$, $\vect c$ and $\vect J$, together with the derivatives with respect to the temperature, velocity and magnetic field at fixed $\popvec$, $\vect c$ and $\vect J$. The emergent Stokes response is therefore obtained by one differentiated polarized transfer solution.
+
+This separation assumes a scalar population description without atomic alignment or quantum coherences and assumes that the polarized output does not provide an omitted feedback to the atomic solution. Scattering polarization and Hanle coupling require additional atomic variables and their corresponding balance equations \citep{LandiLandolfi2004,Bommier1997b}.
+
+
+\section{Numerical tests}
+\label{sec:validation}
+
+As the reference atmospheric model, we used model C of \citet{FontenlaAvrettLoeser1993}, commonly denoted FAL-C, with 63 depth points. In the figures, depth is given by the continuum optical depth at 500\,nm, $\tau_{500}$.
+The setup included a six-level \ion{Ca}{ii} atom (five levels of \ion{Ca}{ii} and the ground state of \ion{Ca}{iii}), with H and K in PRD and the infrared triplet in complete redistribution. It also included
+an eleven-level \ion{Mg}{ii} atom (ten levels of \ion{Mg}{ii} and the ground state of \ion{Mg}{iii}), with h and k in PRD and the subordinate lines in complete redistribution. Both atoms were solved together. The PRD lines were computed with the hybrid approximation in both codes. For comparison, we computed the analytical RFs with our approach and the finite difference counterparts with STiC, using a relative perturbation size of 0.01.
+
+\subsection{Accuracy of the response functions}
+
+\begin{figure*}
+\centering
+\includegraphics[width=18cm]{Fig_1_2.pdf}
+\caption{Analytical response functions. First row: Response functions to temperature of the four Stokes parameters around the \ion{Ca}{ii} H and K lines. The RFs are normalised to the peak Stokes $I$ absolute response value, with the RFs of the linear and circular polarisation components multiplied by a factor for visibility.
+Second row: $\varepsilon_r$ (Eq.~\eqref{eq:relerror}) for the \ion{Ca}{ii} H and K lines.
+Third row: same as first row, but for the \ion{Mg}{ii} h and k lines. Fourth row: same as second row, but for the \ion{Mg}{ii} h and k lines.}
+\label{Figure:1}%
+\end{figure*}
+
+Figure~\ref{Figure:1} shows the computed analytical RFs to temperature perturbations in the full-continuum treatment. The first row shows the results for the spectral window around the \ion{Ca}{ii} H and K lines, and the third row shows the results for the spectral region around the \ion{Mg}{ii} h and k lines. The spectral feature seen in the \ion{Mg}{ii} h and k panels in between the two \ion{Mg}{ii} h and k lines is one of the \ion{Mg}{ii} triplet lines.
+
+
+
+The comparison between the analytical RFs and the numerical counterparts evidenced the issues that can plague the numerical approach. Even with a small relative step size of 1\%, the perturbation can switch the forward solver to a different branch of a piecewise-defined calculation, for example of the cubic B\'ezier interpolation coefficients \citep{2013ApJ...764...33D} or of the centred derivatives \citep{1990A&A...239..443S} used in the opacity calculations. The analytical path does not suffer from these branching issues. We tried to choose smaller step sizes per depth to mitigate some of these effects. The second and fourth rows of Fig.~\ref{Figure:1} show the relative difference between this optimised numerical approach and the full-continuum analytical RFs as defined by
+
+
+$$
+\varepsilon_r(\nu,s)
+=
+\frac{\bigl|\mathcal R^{\rm an}_{p,s}(\nu)-\mathcal R^{\rm num}_{p,s}(\nu)\bigr|}
+     {I_0(\nu)\,N_{\rm num}},
+\numeq{eq:relerror}
+$$
+$$
+N_{\rm num}=\max_{\nu',s'}\left|\frac{\mathcal R^{\rm num}_{I,s'}(\nu')}{I_0(\nu')}\right|,
+$$\noindent where $p\in\{I,Q,U,V\}$ is the Stokes parameter, $\mathcal R^{\rm an}$ and $\mathcal R^{\rm num}$ are the full-continuum analytical and the optimised numerical RFs, and $I_0(\nu)$ is the emergent Stokes $I$ of the reference atmosphere. Dividing by $I_0(\nu)$ removes the large variation of the intensity across the window. $N_{\rm num}$ is the peak of the numerical Stokes $I$ response over all frequencies and depth points of the window, and the same $N_{\rm num}$ is used for all four Stokes parameters. For this particular test, the maximum value of $\varepsilon_r$ was below $10^{-3}$ (at most $9\times10^{-4}$, for Stokes $I$ in the \ion{Mg}{ii} window, and $1.6\times10^{-4}$ in the \ion{Ca}{ii} window), and the absolute difference between the two RFs was lower than $0.001\%$ of the reference intensity per kelvin.
+
+
+
+\begin{figure}
+\centering
+\includegraphics[width=9cm]{Fig_2_new.png}
+\caption{Accuracy comparison. Top: maximum values of $\varepsilon_r$ per-depth (in logarithmic scale) for the \ion{Ca}{ii} H and K window, using as the reference value the full-continuum treatment. The different curves denote the different continuum treatments and different numerical approaches. The optimised numerical approach refers to a per-depth optimised perturbation step, while the default approach refers to a constant relative perturbation of 0.01. Bottom: same as the top panel, for the \ion{Mg}{ii} h and k window.  }
+\label{Figure:2}%
+\end{figure}
+
+Figure~\ref{Figure:2} shows the maximum values of $\varepsilon_r$ over frequency, per depth and spectral window, for the Stokes $I$ response,
+$$
+\varepsilon_r(\nu,s)
+=
+\frac{\bigl|\mathcal R^{m}_{I,s}(\nu)-\mathcal R^{\rm full}_{I,s}(\nu)\bigr|}
+     {I_0(\nu)\,N_{\rm full}},
+\numeq{eq:taurelerror}
+$$
+$$
+N_{\rm full}=\max_{\nu',s'}\left|\frac{\mathcal R^{\rm full}_{I,s'}(\nu')}{I_0(\nu')}\right|.
+$$\noindent This is the same measure as Eq.~\eqref{eq:relerror}, but the reference $\mathcal R^{\rm full}$ is now the analytical RF of the full-continuum treatment, and $\mathcal R^{m}$ is one of the two numerical RF approaches (default 0.01 relative step and optimised step) or one of the frozen-continuum and Planck-continuum treatments. 
+
+The largest values of $\varepsilon_r$ occur in general for the default 0.01-step numerical RF comparisons, with the relative discrepancy between the optimised numerical RFs and full-continuum analytical approach being in general several orders of magnitude lower.
+
+The frozen-continuum and Planck-continuum treatments, for this example atmosphere, have values of $\varepsilon_r$ that are in general in between the two numerical approaches. The exception is for the higher layers, where the Planck-continuum treatment shows larger discrepancies even than the default numerical path, especially for the \ion{Ca}{ii} H and K window.
+
+The total computational time for the analytical full-continuum treatment to obtain the maps shown in Fig.\ref{Figure:1} was about 15 times faster than the numerical finite differences approach. Because the resulting system is smaller and the matrix $\partial\vect F^{\rm RT}/\partial\vect J$ of Eq.~\eqref{eq:CJ} becomes the identity, the frozen-continuum and Planck-continuum treatments were even faster, by a factor of around two when compared to the full-continuum treatment. 
+
+\subsection{Inversion setup}
+\label{sec:inversionsetup}
+
+To check the gain produced by the analytical approach during inversions, we computed the RFs for several numbers of nodes. In an inversion, the atmosphere is described by the values of the physical parameters at a few nodes in depth, and the RFs with respect to all nodes are needed at every iteration. We used the FAL-C atmosphere and the two atoms described above, with 20 wavelengths around the core of each of the \ion{Ca}{ii} H and K and \ion{Mg}{ii} h and k lines. The nodes include the temperature, the velocities and the magnetic field.
+
+We used a convergence criterion of $10^{-4}$ for both STiC and our code. It applies to the iterations of the populations and of the PRD emission profiles in both codes, and to the relative residual of the linear system in ours. This is a typical value in inversions. STiC computed the RFs with finite differences, with one additional synthesis per node.
+
+Figure~\ref{Figure:nodetimes} shows the time needed for the RFs of all nodes, measured on a single CPU core. The synthesis in the reference atmosphere is not included. With finite differences, each additional node takes about 2.6\,s, because the non-LTE problem is solved again. With the analytical approach, it takes only about 0.3\,s, because each node only adds one right-hand side to the linear system. The gain therefore increases with the number of nodes. For 25 nodes, the analytical RFs were 3.3 times faster with the full-continuum treatment and 3.9 times faster with the frozen-continuum treatment. For 40 nodes, the factors were 4.3 and 5.1.
+
+\begin{figure}
+\centering
+\includegraphics[width=9cm]{Fig_node_timings.pdf}
+\caption{Computation time in the inversion setup. Top: time for the RFs of all nodes, without the synthesis in the reference atmosphere. Bottom: speed-up of the analytical RFs with respect to the numerical ones.}
+\label{Figure:nodetimes}
+\end{figure}
+
+\section{Discussion and conclusions}
+\label{sec:interpretation}
+
+We have derived and implemented an extension to PRD of the analytical approach to the computation of response functions (RFs). This extension is particularly relevant for some of the most relevant diagnostic spectral lines that form in the solar chromosphere, such as the \ion{Ca}{ii} H and K and \ion{Mg}{ii} h and k lines.
+
+Once the derivatives are implemented, the core of the analytical approach is to compute the response of the atomic populations, the PRD variables and the mean intensities to perturbations of the atmospheric parameters. This computation consists in the solution, in the general case, of the system of equations defined in Eq.~\eqref{eq:fullreduced}. Once these responses are known, the spectral response functions can be calculated using the chain rule.
+
+We tested our implementation in the FAL-C semi-empirical atmospheric model, using the RH code to obtain the non-LTE equilibrium state of the converged radiative transfer and statistical equilibrium equations for the \ion{Ca}{ii} and \ion{Mg}{ii} atoms. We then obtained the polarised response functions to temperature perturbations in the spectral regions spanning the \ion{Ca}{ii} H and K and \ion{Mg}{ii} h and k lines. 
+
+We compared the analytical response functions with the brute-force method of finite differences. We first computed these numerical RFs using the STiC code with a constant 0.01 relative step size. The agreement between the two approaches was poor, and it evidenced the issues with the numerical approach which can suffer from branching effects even with a relative small step size. Once we implemented an optimised per-depth step size, the agreement between the two methods improved by several orders of magnitude.
+
+In this work, our goal was to obtain the analytical RFs prioritising accuracy over performance. Nevertheless, averaged over several trials, our implementation was about 15 times faster than the numerical approach. For practical implementations such as the use of RFs in inversion codes, the difference in computation time can be even larger once the implementation is optimised. We also tested two formulations of the treatment of the background continuum emissivity, aimed at decoupling the radiation response in the derivative of the scattering term, Eq.~\eqref{eq:frozenbackground}. One approach was to simply set that term to zero, in what we called the frozen-continuum treatment. The other approach, following the implementation of \citet{MilicVanNoort2017}, replaced the radiation field in this term by the Planck function, in what we called the Planck-continuum treatment. The advantage of these approaches is that they make it numerically cheaper to eliminate the mean intensities from the linear system of Eq.~\eqref{eq:fullreduced}. Therefore, a smaller linear system is solved and considerable computing time can be saved at the cost of accuracy. It remains to be determined whether these approximations can be safely used in general inversion problems.
+
+\begin{acknowledgements}
+The Institute for Solar Physics is supported by a grant for research infrastructures of national importance from the Swedish Research Council (registration number 2021-00169). 
+The authors of this paper gratefully acknowledge financial support from the European Union through the European Research Council (ERC) under the Horizon Europe program (MAGHEAT, grant agreement 101088184), and from the Swedish Research council (VR, project number 2022-03535).
+%
+We utilized resources provided by the National Academic Infrastructure for Supercomputing in Sweden (project NAISS 2025-1-9 and NAISS 2026-1-20) at the PDC Centre for High Performance Computing (PDC-HPC) at the Royal Institute of Technology in Stockholm.
+\end{acknowledgements}
+
+\bibliographystyle{aa}
+\bibliography{references}
+
+
+\appendix
+\numberwithin{equation}{section}
+
+\section{Derivatives of the total rate}
+\label{app:localderivatives}
+
+The elements of the PRD closure, Eq.~\eqref{eq:dHI}, contain the derivatives of $D_u=P_u+Q_u^{\rm el}$, where $P_u$ is the sum of all the rates out of the upper level. For the downward rate in the line itself, the emission profile is $\psi_{ul}=\phi_{lu}(1+c_{lu}/n_u)$ and Eq.~\eqref{eq:Rdown} gives
+$$
+\frac{\partial R_{ul}}{\partial x}
+=
+\left.\frac{\partial R_{ul}}{\partial x}\right|_I
++
+B_{ul}\,\mat P_\psi\!\left[\frac{\partial I}{\partial x}\right],
+\numeq{eq:Rdowngrid}
+$$
+with the explicit derivatives
+$$
+\begin{aligned}
+\left.\frac{\partial R_{ul}}{\partial n_u}\right|_I&=-\frac{B_{ul}}{n_u^2}\int\phi_{lu}\,c_{lu}I_\nu\,\dd\Gamma,\\
+\left.\frac{\partial R_{ul}}{\partial c_{lu}(\nu^\star)}\right|_I&=\frac{B_{ul}}{n_u}\,w_\nu\phi_{lu}J^\star_{\nu^\star},\\
+\left.\frac{\partial R_{ul}}{\partial q_s}\right|_I&=B_{ul}\int\pq{\phi_{lu}}\left(1+\frac{c_{lu}}{n_u}\right)I_\nu\,\dd\Gamma.
+\end{aligned}
+\numeq{eq:dRdown}
+$$
+The other lines out of level $u$ contribute in the same way, with $c_{lu}=0$ if they are in CRD, and so do the bound--free transitions. For the rates to higher levels, $\mat P_\psi$ in Eq.~\eqref{eq:Rdowngrid} is replaced by $\mat P_\phi$ of the corresponding transition. The collisional rates and $Q_u^{\rm el}$ do not depend on the radiation, and only contribute to $\partial D_u/\partial q_s$ and, if the material quantities depend on the populations, to $\partial D_u/\partial\popvec$. The profile derivative $\partial\phi_{lu}/\partial q_s$ contains the thermal broadening, Doppler shift, damping, and any other atmosphere dependence present in the adopted line model.
+
+
+\section{PRD kernel and moving-frame derivatives}
+\label{app:prdoperator}
+
+The explicit derivative of the PRD closure with respect to $q_s$, Eq.~\eqref{eq:dH}, contains that of the kernel $g_{\rm II}-\phi_{lu}$. At one outgoing and incoming frequency pair, abbreviate the absorption profiles as $\phi$ and $\phi'$. The kernel of $\widetilde J_{lu}-\overline J_{lu}$ is
+$$
+K_{lu}
+=
+g_{\rm II}-\phi'
+=
+\frac{\RII}{\phi}
+-
+\phi',
+$$
+and its derivative is
+$$
+\pq{K_{lu}}
+=
+\frac{1}{\phi}\pq{\RII}
+-
+\frac{\RII}{\phi^2}\pq{\phi}
+-
+\pq{\phi'}.
+\numeq{eq:dkernel}
+$$
+
+For the hybrid approximation, an observer-frame frequency $\nu$ is mapped to the comoving frame according to
+$$
+\nu^\star
+=
+\nu
+\left(
+1-
+\frac{\raydir\!\cdot\!\vect v}{\clight}
+\right),
+\numeq{eq:restfreq}
+$$
+and therefore
+$$
+\pq{\nu^\star}
+=
+-
+\frac{\nu}{\clight}
+\raydir\!\cdot\!\pq{\vect v}.
+\numeq{eq:drestfreq}
+$$
+This derivative enters the line coefficients, where $\phi_{lu}$ and $c_{lu}$ are needed at the comoving frequency of each ray. The inverse mapping, to first order in $|\vect v|/\clight$, is the one in Eq.~\eqref{eq:gasintensity}. The derivative of $\mat P_\star$ in Eq.~\eqref{eq:dprojection} is taken at fixed intensity and fixed $\nu^\star$, and contains the derivative of the Doppler shift,
+$$
+\pq{\mat P_\star}[I]
+=
+\oint\frac{\partial I_\nu}{\partial\nu}\,\frac{\nu^\star}{\clight}\,\raydir\!\cdot\!\pq{\vect v}\,\frac{\dd\Omega}{4\pi}.
+\numeq{eq:dP}
+$$
+In a discrete calculation these terms follow the interpolation used by the forward PRD calculation.
+
+
+\section{Differentiated formal solution}
+\label{app:formalresponse}
+
+In practice, we evaluate Eq.~\eqref{eq:dIlambda} by differentiating the discrete formal solver, for all the variables at once. One formal solution then gives the intensity terms of the product $\mat A\vect x^\prime$, for all three closures. To make this explicit, consider one frequency and one outward ray. For simplicity, in this example, we use a short-characteristics formal solution, with a quadratic B\'ezier interpolation of the source function inside each grid interval.
+
+Let the depth index increase downward, so that $k+1$ is the upwind point of $k$, let $\tau_k$ be the optical depth along the ray at point $k$, and define
+
+$$
+\Delta\tau_k=\tau_{k+1}-\tau_k>0.
+\numeq{eq:bezierdelta}
+$$
+
+At the lower boundary $N$ we take the radiation to be thermalized,
+
+$$
+I_N=B_\nu(T_N),
+\qquad
+\dq{I_N}
+=
+\left(\frac{\partial B_\nu}{\partial T}\right)_N
+\pq{T_N}.
+\numeq{eq:thermalboundary}
+$$
+
+Consider now the interval $k+1\rightarrow k$. With $x=0$ at $k+1$ and $x=1$ at $k$, the source function $S=\eta/\chi$ is approximated by
+
+$$
+S(x)
+=
+(1-x)^2S_{k+1}
++
+2x(1-x)S^{\rm B}_k
++
+x^2S_k,
+\numeq{eq:beziersource}
+$$
+
+where $S^{\rm B}_k$ is the B\'ezier control point. The formal integral over this interval can be evaluated analytically,
+
+$$
+I_k
+=
+e^{-\Delta\tau_k}I_{k+1}
++
+\alpha_k S_k
++
+\beta_k S_{k+1}
++
+\xi_k S^{\rm B}_k ,
+\numeq{eq:bezierformal}
+$$
+
+with
+
+$$
+\begin{aligned}
+\alpha_k&=
+\frac{\Delta\tau_k^2-2\Delta\tau_k+2-2e^{-\Delta\tau_k}}
+     {\Delta\tau_k^2},
+\\
+\beta_k&=
+\frac{2-(\Delta\tau_k^2+2\Delta\tau_k+2)e^{-\Delta\tau_k}}
+     {\Delta\tau_k^2},
+\\
+\xi_k&=
+\frac{2\Delta\tau_k-4+(2\Delta\tau_k+4)e^{-\Delta\tau_k}}
+     {\Delta\tau_k^2}.
+\end{aligned}
+\numeq{eq:bezierweights}
+$$
+
+For example, a single quadratic control point can be constructed from the source-function derivatives at the ends of the interval as
+
+$$
+S^{\rm B}_k
+=
+\frac{1}{2}
+\left[
+S_k+\frac{\Delta\tau_k}{2}S'_k
++
+S_{k+1}-\frac{\Delta\tau_k}{2}S'_{k+1}
+\right],
+\qquad
+S'_k=\left(\frac{\dd S}{\dd\tau}\right)_k .
+\numeq{eq:beziercontrol}
+$$
+
+The particular derivative prescription is part of the forward formal solver and is differentiated using the same prescription.
+
+The intensity response now follows simply by differentiating Eq.~\eqref{eq:bezierformal}. Writing $\alpha_k'=\dd\alpha_k/\dd\Delta\tau_k$, and similarly for $\beta_k$ and $\xi_k$,
+
+$$
+\begin{aligned}
+\dq{I_k}
+={}&
+e^{-\Delta\tau_k}\dq{I_{k+1}}
++
+\alpha_k\,\dq{S_k}
++
+\beta_k\,\dq{S_{k+1}}
++
+\xi_k\,\dq{S^{\rm B}_k}
+\\
+&+
+\left[
+-e^{-\Delta\tau_k}I_{k+1}
++\alpha_k'S_k
++\beta_k'S_{k+1}
++\xi_k'S^{\rm B}_k
+\right]
+\dq{(\Delta\tau_k)}.
+\end{aligned}
+\numeq{eq:dbezierformal}
+$$
+
+The quantities in this expression follow directly from the transfer coefficients. Since $S=\eta/\chi$,
+
+$$
+\dq{S_k}
+=
+\frac{1}{\chi_k}\left(\dq{\eta_k}-S_k\,\dq{\chi_k}\right).
+\numeq{eq:dsourceformal}
+$$
+
+For the control point,
+
+$$
+\begin{aligned}
+\dq{S^{\rm B}_k}
+={}&
+\frac{1}{2}
+\left(
+\dq{S_k}
++
+\dq{S_{k+1}}
+\right)
+\\
+&+
+\frac{\Delta\tau_k}{4}
+\left(
+\dq{S'_k}
+-
+\dq{S'_{k+1}}
+\right)
++
+\frac{1}{4}\dq{(\Delta\tau_k)}
+(S'_k-S'_{k+1}).
+\end{aligned}
+\numeq{eq:dbeziercontrol}
+$$
+
+For a fixed geometrical grid, a trapezoidal optical-depth increment gives
+
+$$
+\dq{(\Delta\tau_k)}
+=
+\frac{\Delta z_k}{2}
+\left(
+\dq{\chi_k}
++
+\dq{\chi_{k+1}}
+\right),
+\numeq{eq:dbeziertau}
+$$
+where $\Delta z_k$ is the geometrical distance between points $k$ and $k+1$ along the ray.
+
+Equations~\eqref{eq:thermalboundary} and~\eqref{eq:dbezierformal} make the removal of the directional intensity explicit. The boundary gives $\partial I_N/\partial q_s$, which gives $\partial I_{N-1}/\partial q_s$, then $\partial I_{N-2}/\partial q_s$, and so on until the surface. Thus, for specified responses of the populations, PRD variables, mean radiation field, and atmospheric quantities, all directional-intensity responses are obtained by a formal sweep. Applying $\mat P$ to them gives the first term of Eq.~\eqref{eq:dprojection}, once in each GMRES iteration (Sect.~\ref{sec:solution}).
+
+\end{document}
