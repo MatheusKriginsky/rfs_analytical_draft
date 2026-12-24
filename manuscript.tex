@@ -285,7 +285,7 @@ $$
 \end{aligned}
 \numeq{eq:linecoef}
 $$
-with $a_{lu}=h\nu_0/(4\pi)$, where $h$ is the Planck constant and $\nu_0$ the line-centre frequency. Bound--free transitions of the model atoms are included in the same way. The continuum consists of true absorption in LTE and isotropic monochromatic scattering, with coefficients $\kappa_\nu$ and $\sigma_\nu$,
+with $a_{lu}=h\nu_0/(4\pi)$, where $h$ is the Planck constant and $\nu_0$ the line-centre frequency. Bound--free transitions of the model atoms are included in the same way. Our treatment of the continuum consists of true absorption in LTE and isotropic monochromatic scattering, with coefficients $\kappa_\nu$ and $\sigma_\nu$,
 $$
 \eta_\nu^{\rm bg}=\kappa_\nu B_\nu(T)+\sigma_\nu J_\nu,
 \qquad
@@ -299,7 +299,7 @@ J_\nu=\oint I_\nu(\raydir)\,\frac{\dd\Omega}{4\pi}
 $$
 is the mean intensity.
 
-The other closures do not contain the intensity itself, but averages of it over angle and frequency. Each average is a linear operator acting on the intensity. We write $\mat P$ for the collection of these operators and $\vect{\mathcal J}$ for that of the averages,
+The different closures do not contain the intensity itself, but averages of it over angle and frequency. Each average is a linear operator acting on the intensity. We write $\mat P$ for the collection of these operators and $\vect{\mathcal J}$ for that of the averages,
 $$
 \vect{\mathcal J}=\mat P[I],
 \qquad
@@ -308,7 +308,7 @@ $$
 $$
 The first operator is the average over angle of Eq.~\eqref{eq:meanintensity}, $J_\nu=\mat P_J[I]$, which enters the continuum scattering. The next two are the averages over the line profiles of Eq.~\eqref{eq:Rdown}, $\overline J_{lu}=\mat P_\phi[I]$ and $\overline J_{ul}^{\,\psi}=\mat P_\psi[I]$, which enter the radiative rates. The last one, $\mat P_\star$, enters the PRD closure and is defined in Sect.~\ref{sec:cvariable}.
 
-With Eq.~\eqref{eq:lambda}, all the averages follow from the source function, as $\mat P\bigl[\Lambda[S]\bigr]$. The source function, however, depends itself on one of them, $J_\nu$, through the continuum scattering. We therefore keep $J_\nu$ as a variable and eliminate the others. The vector $\vect J$ contains $J_\nu$ at all frequencies and depths, and its closure is
+With Eq.~\eqref{eq:lambda}, all the averages follow from the source function, as $\mat P\bigl[\Lambda[S]\bigr]$. The source function, however, depends itself on one of them, $J_\nu$, through the continuum scattering. We therefore keep $J_\nu$ as a variable and eliminate the others. The vector $\vect J$ contains $J_\nu$ at all frequencies and depths, and with it we define the closure $\vect F^{\rm RT}$ as
 $$
 \vect F^{\rm RT}
 =
@@ -317,13 +317,13 @@ $$
 0.
 \numeq{eq:rtclosure}
 $$
-The $\Lambda$ operator couples all depths of the atmosphere, and the source function depends on the populations. This makes the non-LTE problem non-local and non-linear.
+
 
 
 \subsection{Partial redistribution}
 \label{sec:cvariable}
 
-The emission profile $\psi_{ul}$ remains to be specified. Under CRD, the frequency and direction of the emitted photon are uncorrelated with those of the absorbed one, and $\psi_{ul}=\phi_{lu}$. In strong resonance lines formed at low density, elastic collisions are too infrequent to destroy this correlation, and the emission profile depends on the radiation field. Its ratio to the absorption profile is
+The emission profile $\psi_{ul}$ remains to be specified. Under CRD, the frequency and direction of the emitted photon are uncorrelated with those of the absorbed one, and $\psi_{ul}=\phi_{lu}$. If elastic collisions are not frequent enough to destroy this correlation, such as for strong resonant lines at chromospheric densities, the emission profile depends on the radiation field. Its ratio to the absorption profile is
 $$
 \rho_{lu}(\nu,\raydir)
 \equiv\frac{\psi_{ul}(\nu,\raydir)}{\phi_{lu}(\nu,\raydir)}
