@@ -323,34 +323,56 @@ $$
 \subsection{Partial redistribution}
 \label{sec:cvariable}
 
-The emission profile $\psi_{ul}$ remains to be specified. Under CRD, the frequency and direction of the emitted photon are uncorrelated with those of the absorbed one, and $\psi_{ul}=\phi_{lu}$. If elastic collisions are not frequent enough to destroy this correlation, such as for strong resonant lines at chromospheric densities, the emission profile depends on the radiation field. Its ratio to the absorption profile is
+The emission profile $\psi_{ul}$ remains to be specified. Under CRD, the frequency and direction of the emitted photon are uncorrelated with those of the absorbed one, and $\psi_{ul}=\phi_{lu}$. If elastic collisions are not frequent enough to destroy this correlation, such as for strong resonant lines at chromospheric densities, the emission profile depends on the radiation field and the line has to be treated in PRD.
+
+The relation between the absorbed and the emitted photons is described by the redistribution function $R(\nu,\raydir;\nu',\raydirp)$, which gives the probability that a scattered photon is absorbed at $(\nu',\raydirp)$ and re-emitted at $(\nu,\raydir)$. The ratio between the emission and the absorption profiles is then
 $$
-\rho_{lu}(\nu,\raydir)
+\begin{aligned}
+&\rho_{lu}(\nu,\raydir)
 \equiv\frac{\psi_{ul}(\nu,\raydir)}{\phi_{lu}(\nu,\raydir)}
 =
-1+\gamma_u\frac{n_lB_{lu}}{n_uP_u}\left[\widetilde J_{lu}(\nu,\raydir)-\overline J_{lu}\right],
-\numeq{eq:rho_def}
+1+\frac{n_lB_{lu}}{n_uP_u}\\
+&\quad\times\int\left[\frac{R(\nu,\raydir;\nu',\raydirp)}{\phi_{lu}(\nu,\raydir)}-\phi_{lu}(\nu',\raydirp)\right]I_{\nu'}(\raydirp)\,\dd\Gamma',
+\end{aligned}
+\numeq{eq:rho_R}
 $$
-where $P_u=\sum_{j\ne u}P_{uj}$ is the total rate out of the upper level, and
+where $P_u=\sum_{j\ne u}P_{uj}$ is the total rate out of the upper level. CRD corresponds to $R=\phi_{lu}(\nu,\raydir)\,\phi_{lu}(\nu',\raydirp)$, for which the integral vanishes and $\rho_{lu}=1$.
+
+For a line with an infinitely sharp lower level, the redistribution function is a combination of two limiting cases,
+$$
+R
+=
+\gamma_u\RII
++
+(1-\gamma_u)\,\phi_{lu}(\nu,\raydir)\,\phi_{lu}(\nu',\raydirp),
+\numeq{eq:Rsplit}
+$$
+where $\RII$ describes scattering that is coherent in the frame of the atom \citep{Hummer1962}, and the second term describes complete redistribution by elastic collisions. The weight of the coherent part is the coherence fraction
 $$
 \gamma_u=\frac{P_u}{D_u},
 \qquad
 D_u=P_u+Q_u^{\rm el},
 \numeq{eq:coherency}
 $$
-is the coherence fraction, which decreases with the rate of elastic collisions $Q_u^{\rm el}$. The redistribution integral is
+where $Q_u^{\rm el}$ is the rate of elastic collisions of the upper level. Inserting Eq.~\eqref{eq:Rsplit} into Eq.~\eqref{eq:rho_R}, the part with complete redistribution cancels and only the coherent part remains,
 $$
-\widetilde J_{lu}(\nu,\raydir)=\int\frac{\RII(\nu,\raydir;\nu',\raydirp)}{\phi_{lu}(\nu,\raydir)}\,I_{\nu'}(\raydirp)\,\dd\Gamma',
+\rho_{lu}(\nu,\raydir)
+=
+1+\gamma_u\frac{n_lB_{lu}}{n_uP_u}\left[\widetilde J_{lu}(\nu,\raydir)-\overline J_{lu}\right],
+\numeq{eq:rho_def}
+$$
+with the redistribution integral
+$$
+\widetilde J_{lu}(\nu,\raydir)=\int\frac{\RII(\nu,\raydir;\nu',\raydirp)}{\phi_{lu}(\nu,\raydir)}\,I_{\nu'}(\raydirp)\,\dd\Gamma'.
 \numeq{eq:kernel}
 $$
-where the redistribution function $\RII$ couples the absorbed photon $(\nu',\raydirp)$ to the emitted photon $(\nu,\raydir)$, for a radiatively broadened upper level and an infinitely sharp lower level \citep{Hummer1962}.
 
-For an isotropic radiation field, the integral over angle can be performed analytically, and Eq.~\eqref{eq:kernel} becomes
+The evaluation of this integral for all frequencies and directions of the emitted photon is expensive. It is commonly simplified by assuming that the radiation field is isotropic. The integral over angle can then be performed analytically, and
 $$
 \widetilde J_{lu}(\nu)=\int g_{\rm II}(\nu',\nu)\,J_{\nu'}\,\dd\nu',
 \numeq{eq:gII}
 $$
-where $g_{\rm II}$ is the angle-averaged redistribution function. This is not accurate if the velocities in the atmosphere are larger than the Doppler width of the line. The hybrid approximation evaluates Eq.~\eqref{eq:gII} in the comoving frame, with $J$ replaced by the mean intensity in that frame,
+where $g_{\rm II}$ is the angle-averaged redistribution function. This assumption is not valid in the observer's frame if the velocities in the atmosphere are larger than the Doppler width of the line. The hybrid approximation makes it in the comoving frame instead. Equation~\eqref{eq:gII} is then evaluated in that frame, with $J$ replaced by the comoving mean intensity
 $$
 J^\star_{\nu^\star}=\mat P_\star[I]=\oint I_\nu(\raydir)\,\frac{\dd\Omega}{4\pi},
 \qquad
