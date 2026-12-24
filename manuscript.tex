@@ -147,9 +147,10 @@ $$
 $$
 where $\eta_\nu$ and $\chi_\nu$ are the emissivity and the extinction coefficient. For given boundary conditions, its formal solution gives the intensity as a function of the source function $S_\nu=\eta_\nu/\chi_\nu$ along the ray,
 $$
-I_\nu(\raydir)=\Lambda_{\nu\raydir}[S_\nu].
+I_\nu(\raydir)=\Lambda_{\nu\raydir}[S_\nu]=\Psi_{\nu\raydir}[\eta_\nu].
 \numeq{eq:lambda}
 $$
+The operators $\Lambda$ and $\Psi$ describe the same formal solution, acting on the source function and on the emissivity, respectively \citep{RybickiHummer1992}. For a given extinction coefficient, both are fixed, because $\chi_\nu$ alone determines the attenuation along the ray.
 The source function depends on the atmospheric parameters, on the level populations, and, in the presence of scattering, on the radiation field itself. We write the populations as the vector $\popvec$ and the mean intensities as the vector $\vect J$. In lines formed in PRD, the source function also depends on the emission profile, which we describe with the vector $\vect c$ defined in Sect.~\ref{sec:cvariable}. The emergent intensity is the formal solution evaluated at the top of the atmosphere in the direction of the observer. Denoting this operation by the application of the operator $\mathcal O_\nu$, we have
 $$
 I_\nu^{\rm em}
@@ -478,13 +479,15 @@ $$
 \left(\frac{\partial\eta_\nu}{\partial x}-I_\nu\frac{\partial\chi_\nu}{\partial x}\right)-\chi_\nu\frac{\partial I_\nu}{\partial x}.
 \numeq{eq:drte}
 $$
-This is again a transfer equation with the same extinction, in which the parenthesis takes the place of the emissivity. Its solution is therefore given by the same $\Lambda$ operator,
+This is again a transfer equation with the same extinction coefficient, in which the term in parentheses takes the place of the emissivity. Its solution is therefore given by the same operator $\Psi$,
 $$
 \frac{\partial I_\nu}{\partial x}
 =
-\Lambda_{\nu\raydir}\!\left[\frac{1}{\chi_\nu}\left(\frac{\partial\eta_\nu}{\partial x}-I_\nu\frac{\partial\chi_\nu}{\partial x}\right)\right].
+\Psi_{\nu\raydir}\!\left[\frac{\partial\eta_\nu}{\partial x}-I_\nu\frac{\partial\chi_\nu}{\partial x}\right],
 \numeq{eq:dIlambda}
 $$
+where the boundary condition is also differentiated. For a thermalised lower boundary, its derivative is only different from zero for $x=q_s$. In practice, we obtain $\partial I_\nu/\partial x$ by differentiating the discrete formal solver, which is equivalent up to the discretisation error (Appendix~\ref{app:formalresponse}).
+
 For a PRD line between the levels $l$ and $u$, and the background continuum, the derivatives of the coefficients follow from Eqs.~\eqref{eq:chi_c} and~\eqref{eq:backgroundemission},
 $$
 \begin{aligned}
@@ -508,7 +511,7 @@ $$
 \end{aligned}
 \numeq{eq:fullcont}
 $$
-Lines in CRD follow with $c_{lu}=0$. If several lines overlap at the frequency $\nu$, their terms are added, as in Eq.~\eqref{eq:totalcoef}. For $x=q_s$, the derivative of the lower boundary condition is also included.
+Lines in CRD follow with $c_{lu}=0$. If several lines overlap at the frequency $\nu$, their terms are added, as in Eq.~\eqref{eq:totalcoef}.
 
 The derivatives of the averages follow from Eq.~\eqref{eq:radiationprojection},
 $$
@@ -519,7 +522,7 @@ $$
 \frac{\partial\mat P}{\partial x}[I].
 \numeq{eq:dprojection}
 $$
-The first term is the average of the derivative of the intensity. It contains the $\Lambda$ operator and couples all depths. The second term is local. It is zero for $\mat P_J$. The operators $\mat P_\phi$ and $\mat P_\psi$ depend on $q_s$ through the line profiles, and $\mat P_\psi$ also depends on $n_u$ and $c_{lu}$, because $\psi_{ul}=\phi_{lu}(1+c_{lu}/n_u)$. The operator $\mat P_\star$ depends on the velocity through the Doppler shift (Appendix~\ref{app:prdoperator}).
+The first term is the average of the derivative of the intensity. It contains the operator $\Psi$ and couples all depths. The second term is local. It is zero for $\mat P_J$. The operators $\mat P_\phi$ and $\mat P_\psi$ depend on $q_s$ through the line profiles, and $\mat P_\psi$ also depends on $n_u$ and $c_{lu}$, because $\psi_{ul}=\phi_{lu}(1+c_{lu}/n_u)$. The operator $\mat P_\star$ depends on the velocity through the Doppler shift (Appendix~\ref{app:prdoperator}).
 
 
 \subsection{Radiative transfer}
@@ -653,7 +656,7 @@ Figure~\ref{Figure:3} shows the nonzero elements of $\mat A$ for the \ion{Ca}{ii
 \item \emph{Radiative transfer.} The closure contains a single frequency.
 \end{itemize}
 
-All the closures contain the intensity, and the $\Lambda$ operator couples the intensity at one depth to the variables at all depths. The full matrix (Fig.~\ref{Figure:3}, bottom right) therefore has nonzero elements between all pairs of depth points. Only the collisions and the explicit derivatives of Sect.~\ref{sec:linearization} are local.
+All the closures contain the intensity, and the formal solution couples the intensity at one depth to the variables at all depths. The full matrix (Fig.~\ref{Figure:3}, bottom right) therefore has nonzero elements between all pairs of depth points. Only the collisions and the explicit derivatives of Sect.~\ref{sec:linearization} are local.
 
 
 \subsection{Treatment of continuum scattering}
@@ -679,7 +682,7 @@ This is only useful if the matrix to be inverted is cheap to invert. From Eqs.~\
 $$
 \frac{\partial\vect F^{\rm RT}}{\partial\vect J}\,\dq{\vect J}
 =
-\dq{\vect J}-\mat P_J\!\left[\Lambda\!\left[\frac{\sigma_\nu}{\chi_\nu}\,\dq{J_\nu}\right]\right].
+\dq{\vect J}-\mat P_J\!\left[\Psi\!\left[\sigma_\nu\,\dq{J_\nu}\right]\right].
 \numeq{eq:CJ}
 $$
 The matrix differs from the identity only because of the scattering, which couples all depths at each frequency. In the full-continuum treatment we do not invert it, and keep $\partial\vect J/\partial q_s$ as an unknown.
@@ -957,7 +960,7 @@ In a discrete calculation these terms follow the interpolation used by the forwa
 \section{Differentiated formal solution}
 \label{app:formalresponse}
 
-In practice, we evaluate Eq.~\eqref{eq:dIlambda} by differentiating the discrete formal solver, for all the variables at once. One formal solution then gives the intensity terms of the product $\mat A\vect x^\prime$, for all three closures. To make this explicit, consider one frequency and one outward ray. For simplicity, in this example, we use a short-characteristics formal solution, with a quadratic B\'ezier interpolation of the source function inside each grid interval.
+We compute $\partial I_\nu/\partial x$ by differentiating the discrete formal solver, for all the variables at once. One formal solution then gives the intensity terms of the product $\mat A\vect x^\prime$, for all three closures. To make this explicit, consider one frequency and one outward ray. For simplicity, in this example, we use a short-characteristics formal solution, with a quadratic B\'ezier interpolation of the source function inside each grid interval.
 
 Let the depth index increase downward, so that $k+1$ is the upwind point of $k$, let $\tau_k$ be the optical depth along the ray at point $k$, and define
 
