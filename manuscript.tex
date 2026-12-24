@@ -138,7 +138,7 @@ without a second non-linear atomic solution. Our approach closely follows the fo
 \section{The response problem}
 \label{sec:non-LTE}
 
-We consider a one-dimensional, axially-symmetric and stationary atmosphere described by a set of parameters $\vect q$. In such an atmosphere, the intensity at frequency $\nu$ along the direction $\raydir$ follows from the transfer equation, which for now we write in its scalar form,
+We consider a one-dimensional, axially-symmetric and stationary atmosphere described by a set of parameters $\vect q$. The intensity at frequency $\nu$ along the direction $\raydir$ follows from the radiative transfer equation, which for now we write in its scalar form,
 $$
 \raydir\!\cdot\!\nabla I_\nu
 =
@@ -150,14 +150,14 @@ $$
 I_\nu(\raydir)=\Lambda_{\nu\raydir}[S_\nu].
 \numeq{eq:lambda}
 $$
-The source function depends on the atmospheric parameters, on the level populations, and, in the presence of scattering, on the radiation field itself. We write the populations as the vector $\popvec$ and the mean intensities as the vector $\vect J$. In lines formed in PRD, the source function also depends on the emission profile, which we describe with the vector $\vect c$ defined in Sect.~\ref{sec:cvariable}. The emergent intensity is the formal solution evaluated at the top of the atmosphere in the direction of the observer. Denoting this operation by $\mathcal O_\nu$, we have
+The source function depends on the atmospheric parameters, on the level populations, and, in the presence of scattering, on the radiation field itself. We write the populations as the vector $\popvec$ and the mean intensities as the vector $\vect J$. In lines formed in PRD, the source function also depends on the emission profile, which we describe with the vector $\vect c$ defined in Sect.~\ref{sec:cvariable}. The emergent intensity is the formal solution evaluated at the top of the atmosphere in the direction of the observer. Denoting this operation by the application of the operator $\mathcal O_\nu$, we have
 $$
 I_\nu^{\rm em}
 =
-\mathcal O_\nu(\popvec,\vect c,\vect J;\vect q),
+\mathcal O_\nu(\popvec,\vect c,\vect J;\vect q).
 \numeq{eq:forwardoperator}
 $$
-and the response to a parameter $q_s$ is
+Therefore, the response to a parameter $q_s$ is
 $$
 \frac{\partial I_\nu^{\rm em}}{\partial q_s}
 =
@@ -219,7 +219,7 @@ $$
 \numeq{eq:fullreduced}
 $$
 
-Both $\mat A$ and $\vect b$ are computed from the converged solution, which is known. The matrix does not depend on the choice of $q_s$. One converged solution and one matrix therefore give the RFs to all parameters at all depths, and only $\vect b$ is different for each of them. Under CRD, $\vect c$ and the PRD closure disappear, and the system reduces to that of \citet{MilicVanNoort2017}.
+Both $\mat A$ and $\vect b$ are computed from the converged solution, which is known. The matrix $\mat A$ does not depend on the choice of $q_s$. One converged solution and one matrix $\mat A$ therefore give the RFs to all parameters at all depths, and only $\vect b$ is different for each of them. Under CRD, $\vect c$ and the PRD closure disappear, and the system reduces to that of \citet{MilicVanNoort2017}.
 
 In the following, we write the closures (Sect.~\ref{sec:prd}), differentiate them to obtain $\mat A$ and $\vect b$ (Sect.~\ref{sec:linearization}), and solve the system (Sect.~\ref{sec:implementation}). The emergent RFs, including polarisation, then follow from Eq.~\eqref{eq:rfchain} (Sect.~\ref{sec:polarized}).
 
@@ -227,12 +227,12 @@ In the following, we write the closures (Sect.~\ref{sec:prd}), differentiate the
 \section{The coupled non-LTE and PRD closures}
 \label{sec:prd}
 
-We now introduce the closure equations that define the converged solution of the non-LTE problem, and that must be satisfied when the equilibrium is reached. We outline the main equations, following \citet{RybickiHummer1991,RybickiHummer1992} for the statistical equilibrium and the radiative transfer, and \citet{1995ApJ...455..376H}, \citet{Uitenbroek2001} and \citet{2017A&A...597A..46S} for PRD. For moving atmospheres we use the hybrid approximation of \citet[][see also \citealt{2002ApJ...568.1066V}]{Leenaarts2012}. We refer to these works for the details.
+We now introduce the closure equations that define the converged solution of the non-LTE problem, and that must be satisfied for the problem to be considered converged. We outline the main equations, following \citet{RybickiHummer1991,RybickiHummer1992} for the statistical equilibrium and the radiative transfer, and \citet{1995ApJ...455..376H}, \citet{Uitenbroek2001} and \citet{2017A&A...597A..46S} for PRD. For moving atmospheres we use the hybrid approximation of \citet[][see also \citealt{2002ApJ...568.1066V}]{Leenaarts2012}. We refer to these works for the details.
 
 \subsection{Statistical equilibrium}
 \label{sec:se}
 
-In statistical equilibrium, the transitions out of each atomic level $i$ balance those into it,
+In statistical equilibrium, the transitions out of each atomic level $i$ balance those into it, and we define the statistical equilibrium closure $F_i^{\rm SE}$ as
 $$
 F_i^{\rm SE}
 =
