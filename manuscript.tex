@@ -56,7 +56,7 @@
    statistical equilibrium, radiative-transfer, PRD, and material closure equations with respect to an atmospheric parameter. This results in a
    coupled linear problem for the responses of the atomic populations,
    redistribution quantities, and the radiation field. We also consider reduced treatments of the background continuum scattering response.}
-  {We implement a code that successfully calculates analytical RFs, in all depth points, in good agreement with the finite differences approach for the PRD lines. We have tested our method using \ion{Ca}{ii} and \ion{Mg}{ii} atom models for the simplified case of 1D plane-parallel geometry. In an inversion setup with 25 nodes, using analytical response functions is between 3 and 4 times faster than finite differences, depending on the treatment of the background continuum. The gain increases with the number of nodes and depths. }
+  {We implement a code that successfully calculates analytical RFs. We have tested our method using \ion{Ca}{ii} and \ion{Mg}{ii} atom models for the simplified case of 1D plane-parallel geometry. In an inversion setup with 25 nodes, using analytical response functions is between 3 and 4 times faster than finite differences, depending on the treatment of the background continuum. The gain increases with the number of nodes. }
   {These results will significantly increase our capacity to process inversions of data, now also in the case of observations or studies that include PRD lines.}
 
 \keywords{radiative transfer }
@@ -274,11 +274,11 @@ $$
 where $T$ is the temperature, $k_{\rm B}$ is the Boltzmann constant and $(n_l/n_{\rm c})^*$ is the ratio of the populations in LTE, which depends on the temperature and the electron density.
 
 
-\subsection{Radiative transfer clo}
+\subsection{Radiative transfer closure}
 \label{sec:radiationclosure}
 \label{sec:backgroundcontinuum}
 
-The radiative rates tie the populations to the intensity, which is given by the formal solution of the transfer equation, Eq.~\eqref{eq:lambda}. To evaluate it, we need the source function, and therefore the emissivity and the extinction coefficient of the gas at every depth. Both have contributions from all the spectral lines, from the bound--free transitions of the model atoms, and from the background continuum (bg), which contains all the other opacity sources,
+The radiative rates shown above tie the populations to the radiation field, which is given by the formal solution of the transfer equation, Eq.~\eqref{eq:lambda}. To evaluate it, we need the emissivity and the extinction coefficient of the gas at every depth. Both have contributions from all the spectral lines, from the bound--free transitions of the model atoms, and from the background continuum (bg), which contains all the other opacity sources,
 $$
 \begin{aligned}
 \eta_\nu&=\sum_{\rm lines}\eta_{ul}+\sum_{\text{bound--free}}\eta_{{\rm c}l}+\eta_\nu^{\rm bg},\\
@@ -482,7 +482,7 @@ The first two closures describe the atomic solution. The third propagates the ra
 \section{The matrix and the right-hand side}
 \label{sec:linearization}
 
-The elements of $\mat A$ are the derivatives of $\vect F^{\rm SE}$, $\vect F^{\rm PRD}$ and $\vect F^{\rm RT}$ with respect to $\popvec$, $\vect c$ and $\vect J$. Those of $\vect b$ are their derivatives with respect to $q_s$, with the opposite sign. The averages of the intensity and the material quantities are functions of $\popvec$, $\vect c$, $\vect J$ and $\vect q$, given by the other closures, so their derivatives enter through the chain rule. We write $x$ for any of $\popvec$, $\vect c$, $\vect J$ and $q_s$. In this section, the derivative with respect to one of them is taken with the other three fixed.
+The elements of $\mat A$ are the derivatives of $\vect F^{\rm SE}$, $\vect F^{\rm PRD}$ and $\vect F^{\rm RT}$ with respect to $\popvec$, $\vect c$ and $\vect J$. Those of $\vect b$ are their derivatives with respect to $q_s$, with the opposite sign. The averages of the intensity and the material quantities are functions of $\popvec$, $\vect c$, $\vect J$ and $\vect q$, given by the other closures, so their derivatives enter through the chain rule and they are not kept as independent variables. We write $x$ for any of $\popvec$, $\vect c$, $\vect J$ and $q_s$. In this section, the derivative with respect to one of them is taken with the other three fixed.
 
 \subsection{Radiative transfer}
 \label{sec:transferresponse}
