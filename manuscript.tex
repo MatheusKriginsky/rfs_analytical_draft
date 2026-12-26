@@ -762,7 +762,9 @@ $$
 \mat M=(\mat D+\mat L)\,\mat D^{-1}(\mat D+\mat U),
 \numeq{eq:precond}
 $$
-where $\mat D$, $\mat L$ and $\mat U$ are the diagonal, the lower triangular and the upper triangular parts of a simplified version of $\mat A$. The unknowns are ordered by depth, so these parts are made of blocks, one per pair of depth points (Fig.~\ref{Figure:3}, bottom right). Applying $\mat M^{-1}$ only requires solving one lower and one upper triangular system, and the diagonal blocks are factorised only once.
+where $\mat D$, $\mat L$ and $\mat U$ are the diagonal, the lower triangular and the upper triangular parts of a simplified version of $\mat A$. This choice of preconditioner was made not arbitrarily, but through consideration of several variants. The current choice was found to be not the fastest to convergence in all the different atmospheres tested but the one that had no convergence problems. Other variants, while faster, only worked for specific cases/atoms. More research into the preconditioner structure ideal for this type of problem is needed.
+
+The unknowns are ordered by depth, so these parts are made of blocks, one per pair of depth points (Fig.~\ref{Figure:3}, bottom right). Applying $\mat M^{-1}$ only requires solving one lower and one upper triangular system, and the diagonal blocks are factorised only once.
 
 The simplified matrix only couples neighbouring depth points (red outline in Fig.~\ref{Figure:3}), and the elements between neighbouring points that are smaller than $10^{-3}$ of the largest one in the same row are set to zero. In the rows of $\vect F^{\rm PRD}$, the redistribution (last term of Eq.~\ref{eq:dHI}) is included only between nearby frequencies, in groups of three. The elements between other frequencies of the line (pale in Fig.~\ref{Figure:3}) contain only the terms with $D_u$. These simplifications affect the number of iterations but not the solution, because the residual is always computed with $\mat A$. For the RFs to temperature at the 63 depth points, a relative residual $\lVert\vect b-\mat A\vect x'\rVert/\lVert\vect b\rVert$ below $10^{-9}$ was reached after a median of about 30 iterations in all three treatments of the continuum.
 
@@ -861,12 +863,11 @@ The largest values of $\varepsilon_r$ occur in general for the default 0.01-step
 
 The frozen-continuum and Planck-continuum treatments, for this example atmosphere, have values of $\varepsilon_r$ that are in general in between the two numerical approaches. The exception is for the higher layers, where the Planck-continuum treatment shows larger discrepancies even than the default numerical path, especially for the \ion{Ca}{ii} H and K window.
 
-The total computational time for the analytical full-continuum treatment to obtain the maps shown in Fig.\ref{Figure:1} was about 15 times faster than the numerical finite differences approach. Because the resulting system is smaller and the matrix $\partial\vect F^{\rm RT}/\partial\vect J$ of Eq.~\eqref{eq:CJ} becomes the identity, the frozen-continuum and Planck-continuum treatments were even faster, by a factor of around two when compared to the full-continuum treatment. 
 
 \subsection{Inversion setup}
 \label{sec:inversionsetup}
 
-To check the gain produced by the analytical approach during inversions, we computed the RFs for several numbers of nodes. In an inversion, the atmosphere is described by the values of the physical parameters at a few nodes in depth, and the RFs with respect to all nodes are needed at every iteration. We used the FAL-C atmosphere and the two atoms described above, with 20 wavelengths around the core of each of the \ion{Ca}{ii} H and K and \ion{Mg}{ii} h and k lines. The nodes include the temperature, the velocities and the magnetic field.
+To check if there is any gain produced by the analytical approach during inversions, we computed the RFs for several numbers of nodes. In an inversion, the atmosphere is described by the values of the physical parameters at a few nodes in depth, and the RFs with respect to all nodes are needed at every iteration. We used the FAL-C atmosphere and the two atoms described above, with 20 wavelengths around the core of each of the \ion{Ca}{ii} H and K and \ion{Mg}{ii} h and k lines. The nodes include the temperature, the velocities and the magnetic field.
 
 We used a convergence criterion of $10^{-4}$ for both STiC and our code. It applies to the iterations of the populations and of the PRD emission profiles in both codes, and to the relative residual of the linear system in ours. This is a typical value in inversions. STiC computed the RFs with finite differences, with one additional synthesis per node.
 
