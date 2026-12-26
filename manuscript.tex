@@ -455,7 +455,7 @@ C_{ij}^{(e)}
 n_e k_{ij}(T),
 \numeq{eq:electroncollision}
 $$
-with $k_{ij}(T)$ the rate coefficient for electron impact. Depending on the problem, the electron density is prescribed, obtained from an equation of state, or coupled to the non-LTE populations through charge neutrality. We treat all these cases together by collecting $n_e$ and any other material quantities in the vector $\vect y$, defined by the material closure
+with $k_{ij}(T)$ the rate coefficient for electron impact. Depending on the problem, the electron density is prescribed, obtained from an equation of state, or coupled to the non-LTE populations through charge neutrality. We treat all these cases together by collecting $n_e$ and any other material quantities, such as the density of neutral hydrogen, which determines the line broadening by elastic collisions, in the vector $\vect y$, defined by the material closure
 $$
 \vect F^{\rm M}(\vect y,\popvec;\vect q)=0.
 \numeq{eq:materialclosure}
@@ -677,7 +677,7 @@ The first derivative adds to the elements of $\mat A$ for the populations, and i
 \section{Numerical implementation}
 \label{sec:implementation}
 
-We implemented the method in STiC, which uses the RH code as its forward solver. STiC first solves the non-LTE problem and provides the converged $\popvec$, $\vect c$ and $\vect J$, from which $\mat A$ and $\vect b$ are computed. The electron density follows from the equation of state and does not depend on the populations of the atoms considered here, so $\partial\vect y/\partial\popvec=0$ in Eq.~\eqref{eq:materialelimination}.
+We implemented the method in STiC, which uses the RH code as its forward solver. STiC first solves the non-LTE problem and provides the converged $\popvec$, $\vect c$ and $\vect J$, from which $\mat A$ and $\vect b$ are computed. The material quantities $\vect y$ are the electron density, obtained from the equation of state, and the densities of hydrogen and of the other elements that contribute to the collisions, the line broadening and the continuum, which are computed in LTE. None of them depends on the non-LTE populations of the atoms considered here, so $\partial\vect y/\partial\popvec=0$ in Eq.~\eqref{eq:materialelimination}.
 
 The RFs should be the derivatives of the spectrum that the forward solver computes. We therefore differentiate its discrete equations, with the same grids, quadratures and interpolations. For the statistical equilibrium, the PRD closure and the coefficients $\eta_\nu$ and $\chi_\nu$, this gives the expressions of Sect.~\ref{sec:linearization}, with the integrals replaced by sums. For the intensity, the operator $\Psi$ in Eq.~\eqref{eq:dIlambda} is never constructed. Its action is obtained by differentiating the B\'ezier formal solver of STiC, in a sweep along each ray that takes $\partial\eta_\nu/\partial x$ and $\partial\chi_\nu/\partial x$ and returns $\partial I_\nu/\partial x$ at all depths (Appendix~\ref{app:formalresponse}). In the same way, the derivatives of $g_{\rm II}$ and of the Doppler shifts are those of the approximation and of the interpolation used in the PRD calculation (Appendix~\ref{app:prdoperator}).
 
